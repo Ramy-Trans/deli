@@ -1,0 +1,440 @@
+import React from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  Platform,
+  Switch,
+  Alert,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
+
+interface MenuItemProps {
+  icon: React.ReactNode;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  rightElement?: React.ReactNode;
+  color?: string;
+}
+
+function MenuItem({ icon, label, value, onPress, rightElement, color }: MenuItemProps) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={() => {
+        if (onPress) {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress();
+        }
+      }}
+      style={({ pressed }) => [
+        styles.menuItem,
+        { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 },
+      ]}
+    >
+      <View style={[styles.menuIcon, { backgroundColor: `${color ?? colors.primary}18` }]}>
+        {icon}
+      </View>
+      <Text style={[styles.menuLabel, { color: colors.text }]}>{label}</Text>
+      {value && (
+        <Text style={[styles.menuValue, { color: colors.textMuted }]}>{value}</Text>
+      )}
+      {rightElement ?? (
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      )}
+    </Pressable>
+  );
+}
+
+export default function ProfileScreen() {
+  const { colors, isDark, toggleTheme } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
+  const insets = useSafeAreaInsets();
+  const topPadding = Platform.OS === "web" ? 67 : insets.top;
+
+  const handleLogout = () => {
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: logout,
+      },
+    ]);
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 100 : 100 + insets.bottom }}
+      >
+        {/* Profile Header */}
+        <LinearGradient
+          colors={[colors.headerBackground, colors.navyMid ?? colors.headerBackground] as any}
+          style={[styles.profileHeader, { paddingTop: topPadding + 12 }]}
+        >
+          {isAuthenticated && user ? (
+            <View style={styles.userSection}>
+              <View style={styles.avatarContainer}>
+                <LinearGradient
+                  colors={["#1A6FA8", "#0FBCD4"]}
+                  style={styles.avatar}
+                >
+                  <Text style={styles.avatarText}>
+                    {user.name.charAt(0).toUpperCase()}
+                  </Text>
+                </LinearGradient>
+              </View>
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>{user.name}</Text>
+                <Text style={styles.userPhone}>{user.phone}</Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.authSection}>
+              <MaterialCommunityIcons
+                name="account-circle-outline"
+                size={70}
+                color="rgba(255,255,255,0.6)"
+              />
+              <Pressable
+                onPress={() => router.push("/auth")}
+                style={styles.signInBtn}
+              >
+                <Text style={styles.signInBtnText}>Sign In / Register</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Loyalty Points */}
+          {isAuthenticated && user && (
+            <View style={styles.loyaltyCard}>
+              <View style={styles.loyaltyLeft}>
+                <Ionicons name="star" size={18} color="#D4AF37" />
+                <View>
+                  <Text style={styles.loyaltyPoints}>{user.loyaltyPoints}</Text>
+                  <Text style={styles.loyaltyLabel}>Loyalty Points</Text>
+                </View>
+              </View>
+              <Text style={styles.loyaltyValue}>
+                Worth EGP {(user.loyaltyPoints * 0.1).toFixed(0)}
+              </Text>
+            </View>
+          )}
+        </LinearGradient>
+
+        {/* Account Section */}
+        {isAuthenticated && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+              ACCOUNT
+            </Text>
+            <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
+              <MenuItem
+                icon={<Ionicons name="person" size={18} color={colors.primary} />}
+                label="Personal Information"
+                onPress={() => {}}
+                color={colors.primary}
+              />
+              <View style={[styles.separator, { backgroundColor: colors.border }]} />
+              <MenuItem
+                icon={<Ionicons name="location" size={18} color={colors.accent} />}
+                label="Saved Addresses"
+                onPress={() => {}}
+                color={colors.accent}
+              />
+              <View style={[styles.separator, { backgroundColor: colors.border }]} />
+              <MenuItem
+                icon={<MaterialCommunityIcons name="heart" size={18} color="#E8604C" />}
+                label="Favorites"
+                onPress={() => {}}
+                color="#E8604C"
+              />
+            </View>
+          </View>
+        )}
+
+        {/* Orders Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+            ORDERS
+          </Text>
+          <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
+            <MenuItem
+              icon={<Ionicons name="receipt" size={18} color={colors.primary} />}
+              label="Order History"
+              onPress={() => router.push("/(tabs)/orders")}
+              color={colors.primary}
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<Ionicons name="card" size={18} color="#27AE60" />}
+              label="Payment Methods"
+              onPress={() => {}}
+              color="#27AE60"
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<MaterialCommunityIcons name="ticket-percent" size={18} color="#D4AF37" />}
+              label="Promo Codes"
+              onPress={() => {}}
+              color="#D4AF37"
+            />
+          </View>
+        </View>
+
+        {/* Preferences Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+            PREFERENCES
+          </Text>
+          <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
+            <MenuItem
+              icon={<Ionicons name={isDark ? "moon" : "sunny"} size={18} color="#D4AF37" />}
+              label="Dark Mode"
+              color="#D4AF37"
+              rightElement={
+                <Switch
+                  value={isDark}
+                  onValueChange={toggleTheme}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor={isDark ? "#fff" : "#fff"}
+                />
+              }
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<Ionicons name="language" size={18} color={colors.primary} />}
+              label="Language"
+              value="English"
+              onPress={() => {}}
+              color={colors.primary}
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<Ionicons name="notifications" size={18} color={colors.accent} />}
+              label="Notifications"
+              onPress={() => {}}
+              color={colors.accent}
+            />
+          </View>
+        </View>
+
+        {/* Support Section */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+            SUPPORT
+          </Text>
+          <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
+            <MenuItem
+              icon={<Ionicons name="help-circle" size={18} color={colors.primary} />}
+              label="Help Center"
+              onPress={() => {}}
+              color={colors.primary}
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<Ionicons name="chatbubble" size={18} color="#27AE60" />}
+              label="Contact Us"
+              onPress={() => {}}
+              color="#27AE60"
+            />
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+            <MenuItem
+              icon={<Ionicons name="information-circle" size={18} color={colors.textMuted} />}
+              label="About Sea Gull"
+              onPress={() => {}}
+              color={colors.textMuted}
+            />
+          </View>
+        </View>
+
+        {/* Logout */}
+        {isAuthenticated && (
+          <View style={[styles.section, { marginTop: 4 }]}>
+            <Pressable
+              onPress={handleLogout}
+              style={({ pressed }) => [
+                styles.logoutButton,
+                { backgroundColor: `#E8604C${pressed ? "30" : "18"}` },
+              ]}
+            >
+              <Ionicons name="log-out-outline" size={20} color="#E8604C" />
+              <Text style={styles.logoutText}>Sign Out</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <Text style={[styles.version, { color: colors.textMuted }]}>
+          Sea Gull Restaurants v1.0
+        </Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  profileHeader: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  userSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 16,
+  },
+  avatarContainer: {
+    shadowColor: "#0FBCD4",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 26,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
+  userInfo: { flex: 1 },
+  userName: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+  },
+  userPhone: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.7)",
+    marginTop: 2,
+  },
+  authSection: {
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 12,
+  },
+  signInBtn: {
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 12,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  signInBtnText: {
+    color: "#fff",
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+  },
+  loyaltyCard: {
+    backgroundColor: "rgba(255,255,255,0.1)",
+    borderRadius: 14,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  loyaltyLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  loyaltyPoints: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: "#D4AF37",
+  },
+  loyaltyLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.7)",
+  },
+  loyaltyValue: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: "rgba(255,255,255,0.8)",
+  },
+  section: {
+    paddingHorizontal: 16,
+    marginTop: 20,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 1,
+    marginBottom: 8,
+    paddingHorizontal: 4,
+  },
+  menuGroup: {
+    borderRadius: 14,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    gap: 12,
+  },
+  menuIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+  },
+  menuValue: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    marginRight: 8,
+  },
+  separator: {
+    height: 1,
+    marginLeft: 62,
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    padding: 16,
+    gap: 10,
+  },
+  logoutText: {
+    color: "#E8604C",
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 15,
+  },
+  version: {
+    textAlign: "center",
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    marginTop: 20,
+    marginBottom: 8,
+  },
+});

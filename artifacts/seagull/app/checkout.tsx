@@ -1,0 +1,570 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  TextInput,
+  Platform,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "@/context/ThemeContext";
+import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
+import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
+
+const DELIVERY_FEE = 25;
+const SERVICE_FEE = 10;
+const TAX_RATE = 0.14;
+
+const PAYMENT_METHODS = [
+  { key: "cash", label: "Cash on Delivery", icon: "cash", color: "#27AE60" },
+  { key: "visa", label: "Visa", icon: "card", color: "#1A6FA8" },
+  { key: "mastercard", label: "Mastercard", icon: "card", color: "#E8604C" },
+  { key: "meeza", label: "Meeza Card", icon: "card-outline", color: "#C0392B" },
+  { key: "fawry", label: "Fawry", icon: "storefront", color: "#F39C12" },
+  { key: "vodafone_cash", label: "Vodafone Cash", icon: "phone-portrait", color: "#E74C3C" },
+  { key: "instapay", label: "InstaPay", icon: "flash", color: "#1A6FA8" },
+];
+
+export default function CheckoutScreen() {
+  const { colors } = useTheme();
+  const { user, isAuthenticated } = useAuth();
+  const { items, subtotal, clearCart, branchId } = useCart();
+  const insets = useSafeAreaInsets();
+
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [orderType, setOrderType] = useState<"delivery" | "pickup">("delivery");
+  const [address, setAddress] = useState("");
+  const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [specialInstructions, setSpecialInstructions] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [tip, setTip] = useState(0);
+  const [isContactless, setIsContactless] = useState(false);
+
+  const deliveryFee = orderType === "delivery" ? DELIVERY_FEE : 0;
+  const serviceFee = SERVICE_FEE;
+  const tax = (subtotal + deliveryFee) * TAX_RATE;
+  const discount = appliedCoupon?.discount ?? 0;
+  const total = subtotal + deliveryFee + serviceFee + tax + tip - discount;
+
+  const createOrder = useCreateOrder();
+  const validateCouponMutation = useValidateCoupon();
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    try {
+      const result = await validateCouponMutation.mutateAsync({
+        data: { code: couponCode.trim(), orderAmount: subtotal },
+      });
+      if (result.valid) {
+        setAppliedCoupon({ code: couponCode.trim(), discount: result.discount ?? 0 });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert("Coupon Applied!", result.message ?? "Discount applied.");
+      } else {
+        Alert.alert("Invalid Coupon", result.message ?? "Coupon not valid.");
+      }
+    } catch {
+      Alert.alert("Error", "Could not validate coupon.");
+    }
+  };
+
+  const handlePlaceOrder = async () => {
+    if (!isAuthenticated) {
+      router.push("/auth");
+      return;
+    }
+    if (orderType === "delivery" && !address.trim()) {
+      Alert.alert("Address Required", "Please enter a delivery address.");
+      return;
+    }
+
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      const order = await createOrder.mutateAsync({
+        data: {
+          branchId: branchId ?? 1,
+          items: items.map((item) => ({
+            productId: item.productId,
+            productName: item.productName,
+            productImage: item.productImage,
+            variantName: item.variantName,
+            quantity: item.quantity,
+            unitPrice: item.price,
+            addOns: item.addOns,
+            specialInstructions: item.specialInstructions,
+          })),
+          paymentMethod,
+          type: orderType,
+          deliveryAddress: address,
+          deliveryNotes,
+          specialInstructions,
+          couponCode: appliedCoupon?.code,
+          tip,
+          subtotal,
+          deliveryFee,
+          serviceFee,
+          tax,
+          total,
+          isContactless,
+        },
+      });
+
+      clearCart();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace({ pathname: "/order/[id]", params: { id: order.id } });
+    } catch (err) {
+      Alert.alert("Error", "Failed to place order. Please try again.");
+    }
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: Platform.OS === "web" ? 67 : insets.top + 8,
+            backgroundColor: colors.surface,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
+        <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="close" size={24} color={colors.text} />
+        </Pressable>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
+      >
+        {/* Order Type */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Type</Text>
+          <View style={styles.orderTypeRow}>
+            {(["delivery", "pickup"] as const).map((type) => (
+              <Pressable
+                key={type}
+                onPress={() => setOrderType(type)}
+                style={[
+                  styles.orderTypeBtn,
+                  {
+                    backgroundColor:
+                      orderType === type ? colors.primary : colors.surface,
+                    borderColor: orderType === type ? colors.primary : colors.border,
+                    flex: 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={type === "delivery" ? "bicycle" : "storefront"}
+                  size={20}
+                  color={orderType === type ? "#fff" : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.orderTypeText,
+                    { color: orderType === type ? "#fff" : colors.text },
+                  ]}
+                >
+                  {type === "delivery" ? "Delivery" : "Pickup"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* Delivery Address */}
+        {orderType === "delivery" && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Delivery Address
+            </Text>
+            <TextInput
+              style={[
+                styles.input,
+                { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
+              ]}
+              placeholder="Enter your delivery address..."
+              placeholderTextColor={colors.textMuted}
+              value={address}
+              onChangeText={setAddress}
+              multiline
+            />
+            <TextInput
+              style={[
+                styles.input,
+                { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border, marginTop: 8 },
+              ]}
+              placeholder="Delivery notes (floor, landmark...)"
+              placeholderTextColor={colors.textMuted}
+              value={deliveryNotes}
+              onChangeText={setDeliveryNotes}
+            />
+            <Pressable
+              onPress={() => setIsContactless(!isContactless)}
+              style={[styles.toggleRow, { backgroundColor: colors.surface }]}
+            >
+              <View style={styles.toggleLeft}>
+                <Ionicons name="hand-right-outline" size={20} color={colors.primary} />
+                <Text style={[styles.toggleText, { color: colors.text }]}>
+                  Contactless delivery
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.toggle,
+                  { backgroundColor: isContactless ? colors.primary : colors.border },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.toggleThumb,
+                    { transform: [{ translateX: isContactless ? 20 : 2 }] },
+                  ]}
+                />
+              </View>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Special Instructions */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Special Instructions
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
+            ]}
+            placeholder="Any special requests for the kitchen..."
+            placeholderTextColor={colors.textMuted}
+            value={specialInstructions}
+            onChangeText={setSpecialInstructions}
+            multiline
+          />
+        </View>
+
+        {/* Coupon */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Promo Code
+          </Text>
+          <View style={styles.couponRow}>
+            <TextInput
+              style={[
+                styles.couponInput,
+                { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
+              ]}
+              placeholder="Enter promo code..."
+              placeholderTextColor={colors.textMuted}
+              value={couponCode}
+              onChangeText={setCouponCode}
+              autoCapitalize="characters"
+            />
+            <Pressable
+              onPress={handleApplyCoupon}
+              style={[styles.applyBtn, { backgroundColor: colors.primary }]}
+            >
+              <Text style={styles.applyBtnText}>Apply</Text>
+            </Pressable>
+          </View>
+          {appliedCoupon && (
+            <View style={[styles.couponApplied, { backgroundColor: "#27AE6018" }]}>
+              <Ionicons name="checkmark-circle" size={16} color="#27AE60" />
+              <Text style={styles.couponAppliedText}>
+                {appliedCoupon.code} — EGP {appliedCoupon.discount.toFixed(0)} off
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Tip */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Tip for Rider
+          </Text>
+          <View style={styles.tipRow}>
+            {[0, 5, 10, 15, 20].map((t) => (
+              <Pressable
+                key={t}
+                onPress={() => setTip(t)}
+                style={[
+                  styles.tipBtn,
+                  {
+                    backgroundColor: tip === t ? colors.primary : colors.surface,
+                    borderColor: tip === t ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tipText,
+                    { color: tip === t ? "#fff" : colors.text },
+                  ]}
+                >
+                  {t === 0 ? "No tip" : `EGP ${t}`}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        {/* Payment Methods */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Payment Method
+          </Text>
+          <View style={[styles.paymentList, { backgroundColor: colors.surface }]}>
+            {PAYMENT_METHODS.map((pm, idx) => (
+              <React.Fragment key={pm.key}>
+                <Pressable
+                  onPress={() => setPaymentMethod(pm.key)}
+                  style={styles.paymentRow}
+                >
+                  <View style={[styles.paymentIcon, { backgroundColor: `${pm.color}18` }]}>
+                    <Ionicons name={pm.icon as any} size={20} color={pm.color} />
+                  </View>
+                  <Text style={[styles.paymentLabel, { color: colors.text }]}>
+                    {pm.label}
+                  </Text>
+                  <View
+                    style={[
+                      styles.radio,
+                      {
+                        borderColor: paymentMethod === pm.key ? colors.primary : colors.border,
+                        backgroundColor:
+                          paymentMethod === pm.key ? colors.primary : "transparent",
+                      },
+                    ]}
+                  >
+                    {paymentMethod === pm.key && (
+                      <View style={styles.radioInner} />
+                    )}
+                  </View>
+                </Pressable>
+                {idx < PAYMENT_METHODS.length - 1 && (
+                  <View style={[styles.sep, { backgroundColor: colors.border }]} />
+                )}
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+
+        {/* Order Summary */}
+        <View style={[styles.summaryCard, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Summary</Text>
+          {[
+            { label: "Subtotal", value: `EGP ${subtotal.toFixed(0)}` },
+            { label: "Delivery fee", value: `EGP ${deliveryFee}` },
+            { label: "Service fee", value: `EGP ${serviceFee}` },
+            { label: "Tax (14%)", value: `EGP ${tax.toFixed(0)}` },
+            { label: "Tip", value: `EGP ${tip}` },
+            ...(discount > 0
+              ? [{ label: "Discount", value: `-EGP ${discount.toFixed(0)}` }]
+              : []),
+          ].map(({ label, value }) => (
+            <View key={label} style={styles.summaryRow}>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
+                {label}
+              </Text>
+              <Text
+                style={[
+                  styles.summaryValue,
+                  {
+                    color:
+                      label === "Discount" ? colors.success : colors.text,
+                  },
+                ]}
+              >
+                {value}
+              </Text>
+            </View>
+          ))}
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={styles.summaryRow}>
+            <Text style={[styles.totalLabel, { color: colors.text }]}>Total</Text>
+            <Text style={[styles.totalValue, { color: colors.primary }]}>
+              EGP {total.toFixed(0)}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Place Order */}
+      <View
+        style={[
+          styles.placeOrderContainer,
+          {
+            backgroundColor: colors.surface,
+            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 12,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
+        <Pressable onPress={handlePlaceOrder} disabled={createOrder.isPending}>
+          <LinearGradient
+            colors={["#1A6FA8", "#0A1628"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.placeOrderBtn}
+          >
+            {createOrder.isPending ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                <Text style={styles.placeOrderText}>Place Order</Text>
+                <Text style={styles.placeOrderTotal}>EGP {total.toFixed(0)}</Text>
+              </>
+            )}
+          </LinearGradient>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  section: { padding: 16, paddingBottom: 0 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 12 },
+  orderTypeRow: { flexDirection: "row", gap: 10 },
+  orderTypeBtn: {
+    borderRadius: 12,
+    borderWidth: 2,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  orderTypeText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  input: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 14,
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    minHeight: 50,
+  },
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 8,
+  },
+  toggleLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  toggleText: { fontFamily: "Inter_500Medium", fontSize: 14 },
+  toggle: { width: 44, height: 26, borderRadius: 13, justifyContent: "center" },
+  toggleThumb: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#fff",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  couponRow: { flexDirection: "row", gap: 10 },
+  couponInput: {
+    flex: 1,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 14,
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+  },
+  applyBtn: { borderRadius: 12, paddingHorizontal: 20, justifyContent: "center" },
+  applyBtnText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  couponApplied: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 8,
+  },
+  couponAppliedText: { color: "#27AE60", fontFamily: "Inter_500Medium", fontSize: 13 },
+  tipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tipBtn: { borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 10 },
+  tipText: { fontFamily: "Inter_500Medium", fontSize: 13 },
+  paymentList: { borderRadius: 14, overflow: "hidden" },
+  paymentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    gap: 12,
+  },
+  paymentIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  paymentLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#fff" },
+  sep: { height: 1, marginLeft: 66 },
+  summaryCard: { margin: 16, borderRadius: 16, padding: 16 },
+  summaryRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 },
+  summaryLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  summaryValue: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  divider: { height: 1, marginVertical: 8 },
+  totalLabel: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  totalValue: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  placeOrderContainer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  placeOrderBtn: {
+    borderRadius: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 16,
+    gap: 10,
+  },
+  placeOrderText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, flex: 1 },
+  placeOrderTotal: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 16 },
+});

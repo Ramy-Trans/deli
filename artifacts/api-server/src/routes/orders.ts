@@ -1,0 +1,267 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import {
+  ordersTable,
+  orderItemsTable,
+  orderStatusHistoryTable,
+  usersTable,
+  branchesTable,
+  ridersTable,
+} from "@workspace/db/schema";
+import { eq, desc, and } from "drizzle-orm";
+import { getUserIdFromToken } from "../lib/auth.js";
+import crypto from "crypto";
+
+const router = Router();
+
+function generateOrderNumber(): string {
+  const ts = Date.now().toString(36).toUpperCase();
+  const rand = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `SG-${ts}-${rand}`;
+}
+
+router.get("/", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const orders = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.userId, userId))
+      .orderBy(desc(ordersTable.createdAt));
+
+    const ordersWithItems = await Promise.all(
+      orders.map(async (order) => {
+        const items = await db
+          .select()
+          .from(orderItemsTable)
+          .where(eq(orderItemsTable.orderId, order.id));
+
+        const [branch] = await db
+          .select()
+          .from(branchesTable)
+          .where(eq(branchesTable.id, order.branchId))
+          .limit(1);
+
+        return { ...order, items, branch };
+      })
+    );
+
+    res.json(ordersWithItems);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch orders" });
+  }
+});
+
+router.get("/:id", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const [order] = await db
+      .select()
+      .from(ordersTable)
+      .where(
+        and(eq(ordersTable.id, Number(req.params.id)), eq(ordersTable.userId, userId))
+      )
+      .limit(1);
+
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const items = await db
+      .select()
+      .from(orderItemsTable)
+      .where(eq(orderItemsTable.orderId, order.id));
+
+    const statusHistory = await db
+      .select()
+      .from(orderStatusHistoryTable)
+      .where(eq(orderStatusHistoryTable.orderId, order.id))
+      .orderBy(orderStatusHistoryTable.createdAt);
+
+    const [branch] = await db
+      .select()
+      .from(branchesTable)
+      .where(eq(branchesTable.id, order.branchId))
+      .limit(1);
+
+    let rider = null;
+    if (order.riderId) {
+      const [riderRow] = await db
+        .select({
+          rider: ridersTable,
+          user: usersTable,
+        })
+        .from(ridersTable)
+        .leftJoin(usersTable, eq(ridersTable.userId, usersTable.id))
+        .where(eq(ridersTable.id, order.riderId))
+        .limit(1);
+
+      if (riderRow) {
+        rider = {
+          id: riderRow.rider.id,
+          name: riderRow.user?.name ?? "Rider",
+          phone: riderRow.user?.phone,
+          rating: riderRow.rider.rating,
+          vehicleType: riderRow.rider.vehicleType,
+          profileImageUrl: riderRow.rider.profileImageUrl,
+          currentLatitude: riderRow.rider.currentLatitude,
+          currentLongitude: riderRow.rider.currentLongitude,
+        };
+      }
+    }
+
+    res.json({ ...order, items, statusHistory, branch, rider });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch order" });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const {
+      branchId,
+      items,
+      paymentMethod,
+      type,
+      addressId,
+      deliveryAddress,
+      deliveryNotes,
+      specialInstructions,
+      couponCode,
+      loyaltyPointsToUse,
+      tip,
+      subtotal,
+      deliveryFee,
+      serviceFee,
+      tax,
+      total,
+      scheduledFor,
+      isContactless,
+    } = req.body;
+
+    const discount = loyaltyPointsToUse ? loyaltyPointsToUse * 0.1 : 0;
+    const loyaltyEarned = Math.floor(total * 0.1);
+
+    const [order] = await db
+      .insert(ordersTable)
+      .values({
+        orderNumber: generateOrderNumber(),
+        userId,
+        branchId,
+        type: type ?? "delivery",
+        status: paymentMethod === "cash" ? "accepted" : "payment_pending",
+        addressId,
+        deliveryAddress,
+        deliveryNotes,
+        specialInstructions,
+        couponCode,
+        loyaltyPointsUsed: loyaltyPointsToUse ?? 0,
+        loyaltyPointsEarned: loyaltyEarned,
+        tip: tip?.toString() ?? "0",
+        subtotal: subtotal.toString(),
+        deliveryFee: (deliveryFee ?? 0).toString(),
+        serviceFee: (serviceFee ?? 0).toString(),
+        tax: (tax ?? 0).toString(),
+        discount: discount.toString(),
+        total: total.toString(),
+        isContactless: isContactless ?? false,
+        scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
+        estimatedDeliveryTime: new Date(Date.now() + 35 * 60 * 1000),
+      })
+      .returning();
+
+    if (items?.length > 0) {
+      await db.insert(orderItemsTable).values(
+        items.map((item: any) => ({
+          orderId: order.id,
+          productId: item.productId,
+          productName: item.productName,
+          productImage: item.productImage,
+          variantName: item.variantName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice.toString(),
+          totalPrice: (item.quantity * item.unitPrice).toString(),
+          addOns: item.addOns ?? [],
+          specialInstructions: item.specialInstructions,
+        }))
+      );
+    }
+
+    await db.insert(orderStatusHistoryTable).values({
+      orderId: order.id,
+      status: order.status,
+      note: "Order placed successfully",
+    });
+
+    if (loyaltyPointsToUse && loyaltyPointsToUse > 0) {
+      await db
+        .update(usersTable)
+        .set({
+          loyaltyPoints: db
+            .select({ points: usersTable.loyaltyPoints })
+            .from(usersTable)
+            .where(eq(usersTable.id, userId)) as any,
+        })
+        .where(eq(usersTable.id, userId));
+    }
+
+    const orderWithItems = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.id, order.id))
+      .limit(1);
+
+    const orderItems = await db
+      .select()
+      .from(orderItemsTable)
+      .where(eq(orderItemsTable.orderId, order.id));
+
+    const [branch] = await db
+      .select()
+      .from(branchesTable)
+      .where(eq(branchesTable.id, order.branchId))
+      .limit(1);
+
+    res.json({ ...orderWithItems[0], items: orderItems, branch });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to create order" });
+  }
+});
+
+router.post("/:id/cancel", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const [order] = await db
+      .update(ordersTable)
+      .set({ status: "cancelled", cancellationReason: req.body.reason })
+      .where(
+        and(eq(ordersTable.id, Number(req.params.id)), eq(ordersTable.userId, userId))
+      )
+      .returning();
+
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    await db.insert(orderStatusHistoryTable).values({
+      orderId: order.id,
+      status: "cancelled",
+      note: req.body.reason ?? "Cancelled by customer",
+    });
+
+    res.json(order);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to cancel order" });
+  }
+});
+
+export default router;
