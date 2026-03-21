@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -8,10 +8,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage, LangCode } from "@/context/LanguageContext";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
-
-const LANGUAGES = [
+const LANGUAGES: { code: LangCode; name: string; nativeName: string; flag: string; direction: "ltr" | "rtl" }[] = [
   { code: "en", name: "English", nativeName: "English", flag: "🇬🇧", direction: "ltr" },
   { code: "ar", name: "Arabic", nativeName: "العربية", flag: "🇪🇬", direction: "rtl" },
   { code: "fr", name: "French", nativeName: "Français", flag: "🇫🇷", direction: "ltr" },
@@ -23,22 +22,16 @@ export default function LanguageScreen() {
   const colors = Colors[isDark ? "dark" : "light"];
   const router = useRouter();
   const { token } = useAuth();
-  const [selected, setSelected] = useState("en");
+  const { lang, setLanguage, t } = useLanguage();
   const [saving, setSaving] = useState(false);
 
-  const handleSelect = async (code: string) => {
-    if (code === selected) return;
-    if (code !== "en") {
-      Alert.alert(
-        "Coming Soon",
-        `${LANGUAGES.find(l => l.code === code)?.name} translation is coming soon! The app currently works best in English.`,
-        [{ text: "OK" }]
-      );
-      return;
-    }
+  const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+
+  const handleSelect = async (code: LangCode) => {
+    if (code === lang) return;
     setSaving(true);
-    setSelected(code);
     try {
+      await setLanguage(code);
       if (token) {
         await fetch(`${API_URL}/api/users/me`, {
           method: "PATCH",
@@ -46,9 +39,14 @@ export default function LanguageScreen() {
           body: JSON.stringify({ preferredLanguage: code }),
         });
       }
+      const selectedLang = LANGUAGES.find(l => l.code === code);
+      Alert.alert(
+        t.languageUpdated,
+        code === "ar" ? t.restartRequired : `Language changed to ${selectedLang?.name}.`,
+        [{ text: "OK" }]
+      );
     } catch {}
     setSaving(false);
-    Alert.alert("Language Updated", "Your language preference has been saved.");
   };
 
   return (
@@ -59,45 +57,50 @@ export default function LanguageScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Language</Text>
+          <Text style={styles.headerTitle}>{t.language}</Text>
           <View style={{ width: 40 }} />
         </View>
       </LinearGradient>
+
+      {saving && (
+        <View style={[styles.savingBar, { backgroundColor: colors.oceanBlue }]}>
+          <ActivityIndicator size="small" color="#fff" />
+          <Text style={styles.savingText}>Applying language…</Text>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <View style={[styles.infoCard, { backgroundColor: colors.oceanBlue + "15", borderColor: colors.oceanBlue + "40" }]}>
           <MaterialCommunityIcons name="translate" size={20} color={colors.oceanBlue} />
           <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-            Select your preferred language. More languages will be available soon.
+            {t.selectLanguage}
           </Text>
         </View>
 
-        {LANGUAGES.map((lang) => {
-          const isSelected = selected === lang.code;
-          const isAvailable = lang.code === "en";
+        {LANGUAGES.map((language) => {
+          const isSelected = lang === language.code;
           return (
             <TouchableOpacity
-              key={lang.code}
+              key={language.code}
               style={[
                 styles.langCard,
                 {
-                  backgroundColor: isSelected ? colors.oceanBlue + "15" : colors.surface,
+                  backgroundColor: isSelected ? colors.oceanBlue + "18" : colors.surface,
                   borderColor: isSelected ? colors.oceanBlue : colors.border,
-                  opacity: isAvailable ? 1 : 0.7,
                 },
               ]}
-              onPress={() => handleSelect(lang.code)}
+              onPress={() => handleSelect(language.code)}
               activeOpacity={0.75}
             >
-              <Text style={styles.flag}>{lang.flag}</Text>
+              <Text style={styles.flag}>{language.flag}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.langName, { color: colors.text }]}>{lang.name}</Text>
-                <Text style={[styles.langNative, { color: colors.textSecondary }]}>{lang.nativeName}</Text>
+                <Text style={[styles.langName, { color: colors.text }]}>{language.name}</Text>
+                <Text style={[styles.langNative, { color: colors.textSecondary }]}>{language.nativeName}</Text>
               </View>
               <View style={styles.langRight}>
-                {!isAvailable && (
-                  <View style={[styles.soonBadge, { backgroundColor: colors.gold + "20" }]}>
-                    <Text style={[styles.soonText, { color: colors.gold }]}>Soon</Text>
+                {language.direction === "rtl" && (
+                  <View style={[styles.rtlBadge, { backgroundColor: colors.gold + "20" }]}>
+                    <Text style={[styles.rtlText, { color: colors.gold }]}>RTL</Text>
                   </View>
                 )}
                 {isSelected && (
@@ -109,6 +112,13 @@ export default function LanguageScreen() {
             </TouchableOpacity>
           );
         })}
+
+        <View style={[styles.noteCard, { backgroundColor: colors.gold + "10", borderColor: colors.gold + "30" }]}>
+          <MaterialCommunityIcons name="information-outline" size={16} color={colors.gold} />
+          <Text style={[styles.noteText, { color: colors.textSecondary }]}>
+            Arabic text direction (RTL) requires an app restart to take full effect.
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -119,6 +129,8 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: "row", alignItems: "center" },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
   headerTitle: { flex: 1, textAlign: "center", color: "#fff", fontSize: 18, fontWeight: "700" },
+  savingBar: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 8 },
+  savingText: { color: "#fff", fontSize: 13, fontWeight: "600" },
   infoCard: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, alignItems: "flex-start" },
   infoText: { flex: 1, fontSize: 13, lineHeight: 18 },
   langCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 16, borderWidth: 1.5, padding: 16 },
@@ -126,7 +138,9 @@ const styles = StyleSheet.create({
   langName: { fontSize: 16, fontWeight: "700" },
   langNative: { fontSize: 13, marginTop: 2 },
   langRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  soonBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  soonText: { fontSize: 11, fontWeight: "700" },
+  rtlBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  rtlText: { fontSize: 11, fontWeight: "700" },
   checkCircle: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  noteCard: { flexDirection: "row", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, alignItems: "flex-start", marginTop: 4 },
+  noteText: { flex: 1, fontSize: 12, lineHeight: 17 },
 });

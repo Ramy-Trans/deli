@@ -11,7 +11,7 @@ import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 
 const CONTACT_CHANNELS = [
-  { icon: "phone", label: "Call Us", value: "+20 2 2738-1234", color: "#22C55E", onPress: () => Linking.openURL("tel:+20227381234") },
+  { icon: "phone", label: "Call Us", value: "+20 12 00157302", color: "#22C55E", onPress: () => Linking.openURL("tel:+201200157302") },
   { icon: "whatsapp", label: "WhatsApp", value: "+20 12 00157302", color: "#25D366", onPress: () => Linking.openURL("https://wa.me/201200157302") },
   { icon: "email", label: "Email", value: "support@seagull.eg", color: "#3B82F6", onPress: () => Linking.openURL("mailto:support@seagull.eg") },
 ];
