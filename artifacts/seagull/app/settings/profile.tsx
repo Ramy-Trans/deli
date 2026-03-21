@@ -1,0 +1,207 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { Stack, useRouter } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useTheme } from "@/context/ThemeContext";
+import { Colors } from "@/constants/colors";
+import { useAuth } from "@/context/AuthContext";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+
+export default function ProfileSettingsScreen() {
+  const { isDark } = useTheme();
+  const colors = Colors[isDark ? "dark" : "light"];
+  const { getAuthToken } = useAuth();
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = await getAuthToken();
+        const res = await fetch(`${API_URL}/api/users/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setName(data.name ?? "");
+          setEmail(data.email ?? "");
+          setPhone(data.phone ?? "");
+        }
+      } catch {}
+      setLoading(false);
+    })();
+  }, []);
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      Alert.alert("Error", "Name is required");
+      return;
+    }
+    setSaving(true);
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`${API_URL}/api/users/me`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), email: email.trim() || undefined }),
+      });
+      if (res.ok) {
+        Alert.alert("Success", "Profile updated successfully", [{ text: "OK", onPress: () => router.back() }]);
+      } else {
+        const err = await res.json();
+        Alert.alert("Error", err.error ?? "Failed to update profile");
+      }
+    } catch {
+      Alert.alert("Error", "Network error. Please try again.");
+    }
+    setSaving(false);
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ActivityIndicator size="large" color={colors.oceanBlue} />
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <LinearGradient colors={[colors.navyDeep, colors.oceanBlue]} style={styles.header}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Edit Profile</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        <View style={styles.avatarContainer}>
+          <View style={[styles.avatar, { backgroundColor: colors.gold + "30" }]}>
+            <Text style={[styles.avatarText, { color: colors.gold }]}>
+              {name.charAt(0).toUpperCase() || "U"}
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.avatarEdit}>
+            <MaterialCommunityIcons name="camera" size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </LinearGradient>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={[styles.section, { backgroundColor: colors.cardBackground }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PERSONAL INFORMATION</Text>
+
+          <View style={styles.field}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Full Name</Text>
+            <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC" }]}>
+              <MaterialCommunityIcons name="account-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter your name"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, { color: colors.text }]}
+                autoCapitalize="words"
+              />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Email Address</Text>
+            <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC" }]}>
+              <MaterialCommunityIcons name="email-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                value={email}
+                onChangeText={setEmail}
+                placeholder="Enter your email"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, { color: colors.text }]}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Phone Number</Text>
+            <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC", opacity: 0.7 }]}>
+              <MaterialCommunityIcons name="phone-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                value={phone}
+                editable={false}
+                placeholder="Phone number"
+                placeholderTextColor={colors.textSecondary}
+                style={[styles.input, { color: colors.textSecondary }]}
+              />
+              <MaterialCommunityIcons name="lock-outline" size={16} color={colors.textSecondary} />
+            </View>
+            <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>Phone number cannot be changed</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.saveBtn, { backgroundColor: colors.gold, opacity: saving ? 0.7 : 1 }]}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator size="small" color={colors.navyDeep} />
+          ) : (
+            <>
+              <MaterialCommunityIcons name="check" size={20} color={colors.navyDeep} />
+              <Text style={[styles.saveBtnText, { color: colors.navyDeep }]}>Save Changes</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  header: { paddingTop: 56, paddingBottom: 32, paddingHorizontal: 16, alignItems: "center" },
+  headerRow: { flexDirection: "row", alignItems: "center", width: "100%", marginBottom: 20 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, textAlign: "center", color: "#fff", fontSize: 18, fontWeight: "700" },
+  avatarContainer: { position: "relative" },
+  avatar: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.4)" },
+  avatarText: { fontSize: 36, fontWeight: "700" },
+  avatarEdit: { position: "absolute", bottom: 0, right: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
+  content: { padding: 16, gap: 16, paddingBottom: 40 },
+  section: { borderRadius: 16, padding: 16 },
+  sectionTitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, marginBottom: 16 },
+  field: { marginBottom: 16 },
+  fieldLabel: { fontSize: 12, fontWeight: "600", marginBottom: 8 },
+  inputRow: { flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 14 },
+  inputIcon: { marginRight: 10 },
+  input: { flex: 1, fontSize: 15 },
+  fieldHint: { fontSize: 11, marginTop: 6 },
+  saveBtn: { borderRadius: 16, paddingVertical: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  saveBtnText: { fontSize: 16, fontWeight: "700" },
+});

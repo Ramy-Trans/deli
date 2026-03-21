@@ -48,6 +48,9 @@ export const Colors = {
     overlay: "rgba(10, 22, 40, 0.6)",
     gradientStart: palette.navyDeep,
     gradientEnd: palette.oceanBlue,
+    navyDeep: palette.navyDeep,
+    oceanBlue: palette.oceanBlue,
+    aqua: palette.aqua,
   },
   dark: {
     background: palette.navyDeep,
@@ -79,6 +82,9 @@ export const Colors = {
     overlay: "rgba(0, 0, 0, 0.7)",
     gradientStart: "#060E1A",
     gradientEnd: palette.navyMid,
+    navyDeep: palette.navyDeep,
+    oceanBlue: palette.oceanLight,
+    aqua: palette.aqua,
   },
 };
 

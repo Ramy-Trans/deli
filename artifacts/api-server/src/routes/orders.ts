@@ -10,6 +10,7 @@ import {
 } from "@workspace/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { getUserIdFromToken } from "../lib/auth.js";
+import { emitOrderStatusUpdate } from "../websocket.js";
 import crypto from "crypto";
 
 const router = Router();
@@ -235,6 +236,98 @@ router.post("/", async (req, res) => {
     res.status(500).json({ error: "Failed to create order" });
   }
 });
+
+const ORDER_STATUSES = [
+  "payment_pending",
+  "accepted",
+  "preparing",
+  "ready",
+  "on_the_way",
+  "delivered",
+];
+
+router.patch("/:id/status", async (req, res) => {
+  try {
+    const { status, note } = req.body;
+
+    const [order] = await db
+      .update(ordersTable)
+      .set({ status })
+      .where(eq(ordersTable.id, Number(req.params.id)))
+      .returning();
+
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    await db.insert(orderStatusHistoryTable).values({
+      orderId: order.id,
+      status,
+      note: note ?? `Order status updated to ${status}`,
+    });
+
+    emitOrderStatusUpdate(order.id, status);
+
+    res.json(order);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to update status" });
+  }
+});
+
+router.post("/:id/simulate", async (req, res) => {
+  try {
+    const orderId = Number(req.params.id);
+
+    const [current] = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.id, orderId))
+      .limit(1);
+
+    if (!current) return res.status(404).json({ error: "Order not found" });
+
+    const currentIndex = ORDER_STATUSES.indexOf(current.status);
+    const nextStatus =
+      currentIndex >= 0 && currentIndex < ORDER_STATUSES.length - 1
+        ? ORDER_STATUSES[currentIndex + 1]
+        : current.status;
+
+    if (nextStatus === current.status) {
+      return res.json({ message: "Already at final status", order: current });
+    }
+
+    const [updated] = await db
+      .update(ordersTable)
+      .set({ status: nextStatus })
+      .where(eq(ordersTable.id, orderId))
+      .returning();
+
+    await db.insert(orderStatusHistoryTable).values({
+      orderId,
+      status: nextStatus,
+      note: getStatusNote(nextStatus),
+    });
+
+    emitOrderStatusUpdate(orderId, nextStatus);
+
+    res.json(updated);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to simulate status" });
+  }
+});
+
+function getStatusNote(status: string): string {
+  const notes: Record<string, string> = {
+    accepted: "Your order has been accepted by the restaurant",
+    preparing: "The kitchen is preparing your order",
+    ready: "Your order is ready and waiting for pickup",
+    on_the_way: "Your rider has picked up your order",
+    delivered: "Your order has been delivered. Enjoy!",
+    cancelled: "Order cancelled",
+    near_customer: "Your rider is almost there!",
+  };
+  return notes[status] ?? `Status updated to ${status}`;
+}
 
 router.post("/:id/cancel", async (req, res) => {
   try {

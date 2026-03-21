@@ -143,14 +143,14 @@ export default function ProfileScreen() {
               <MenuItem
                 icon={<Ionicons name="person" size={18} color={colors.primary} />}
                 label="Personal Information"
-                onPress={() => {}}
+                onPress={() => router.push("/settings/profile")}
                 color={colors.primary}
               />
               <View style={[styles.separator, { backgroundColor: colors.border }]} />
               <MenuItem
                 icon={<Ionicons name="location" size={18} color={colors.accent} />}
                 label="Saved Addresses"
-                onPress={() => {}}
+                onPress={() => router.push("/settings/addresses")}
                 color={colors.accent}
               />
               <View style={[styles.separator, { backgroundColor: colors.border }]} />
@@ -224,7 +224,7 @@ export default function ProfileScreen() {
             <MenuItem
               icon={<Ionicons name="notifications" size={18} color={colors.accent} />}
               label="Notifications"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/notifications")}
               color={colors.accent}
             />
           </View>
