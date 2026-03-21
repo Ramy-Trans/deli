@@ -9,13 +9,14 @@ const STATUS_LABEL: Record<string, string> = {
   on_the_way: "On The Way", near_customer: "Almost There",
   delivered: "Delivered", completed: "Completed", cancelled: "Cancelled",
 };
+
 const STATUS_COLOR: Record<string, string> = {
   placed: "#3B82F6", payment_pending: "#F59E0B", accepted: "#22C55E",
-  preparing: "#8B5CF6", packed: "#06B6D4",
-  on_the_way: "#D4AF37", near_customer: "#F97316",
-  delivered: "#22C55E", completed: "#22C55E", cancelled: "#EF4444",
+  preparing: "#8B5CF6", packed: "#06B6D4", on_the_way: "#D4AF37",
+  near_customer: "#F97316", delivered: "#22C55E", completed: "#22C55E", cancelled: "#EF4444",
 };
-const NEXT_STATUS: Record<string, string[]> = {
+
+const NEXT_STATUSES: Record<string, string[]> = {
   placed: ["accepted", "cancelled"],
   payment_pending: ["accepted", "cancelled"],
   accepted: ["preparing", "cancelled"],
@@ -29,8 +30,10 @@ const NEXT_STATUS: Record<string, string[]> = {
 };
 
 export default function OrderDetailPage() {
-  const { id: orderId } = useParams<{ id: string }>();
+  const params = useParams<{ id: string }>();
+  const orderId = params.id;
   const [, setLoc] = useLocation();
+
   const [order, setOrder] = useState<any | null>(null);
   const [riders, setRiders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,239 +41,213 @@ export default function OrderDetailPage() {
   const [showRiders, setShowRiders] = useState(false);
 
   const load = async () => {
-    const [allOrders, allRiders] = await Promise.all([
+    const [orders, rs] = await Promise.all([
       apiFetch("/api/admin/orders").catch(() => []),
       apiFetch("/api/admin/riders").catch(() => []),
     ]);
-    setOrder(allOrders.find((o: any) => String(o.id) === String(orderId)) ?? null);
-    setRiders(allRiders);
+    const found = orders.find((o: any) => String(o.id) === String(orderId));
+    setOrder(found ?? null);
+    setRiders(rs);
     setLoading(false);
   };
+
   useEffect(() => { load(); }, [orderId]);
 
   const updateStatus = async (status: string) => {
     setUpdating(true);
-    await apiFetch(`/api/admin/orders/${orderId}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+    await apiFetch(`/api/admin/orders/${orderId}/status`, {
+      method: "PATCH", body: JSON.stringify({ status }),
+    }).catch(() => {});
     await load();
     setUpdating(false);
   };
+
   const assignRider = async (riderId: number | null) => {
     setUpdating(true);
-    await apiFetch(`/api/admin/orders/${orderId}/assign-rider`, { method: "PATCH", body: JSON.stringify({ riderId }) });
+    await apiFetch(`/api/admin/orders/${orderId}/assign-rider`, {
+      method: "PATCH", body: JSON.stringify({ riderId }),
+    }).catch(() => {});
     await load();
     setUpdating(false);
     setShowRiders(false);
   };
 
   if (loading) return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div className="spinner" />
     </div>
   );
+
   if (!order) return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", padding: "56px 20px" }}>
-      <button className="back-btn" onClick={() => setLoc("/orders")}>‹</button>
+    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "56px 20px 20px", display: "flex", alignItems: "center", gap: 12 }}>
+        <button className="back-btn" onClick={() => setLoc("/orders")}>‹</button>
+        <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>Order Not Found</span>
+      </div>
     </div>
   );
 
   const statusColor = STATUS_COLOR[order.status] ?? "#3B82F6";
-  const nextStatuses = NEXT_STATUS[order.status] ?? [];
-  const availableRiders = riders.filter(r => r.status === "available");
+  const nextStatuses = NEXT_STATUSES[order.status] ?? [];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
       {/* Header */}
-      <div style={{
-        background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)",
-        padding: "52px 20px 20px",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div className="header-gradient">
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
           <button className="back-btn" onClick={() => setLoc("/orders")}>‹</button>
-          <div style={{ flex: 1 }}>
+          <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>{order.orderNumber}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>
               {new Date(order.createdAt).toLocaleString("en-EG")}
             </div>
           </div>
-          <span style={{
-            padding: "5px 12px", borderRadius: 20,
-            background: statusColor + "22", color: statusColor,
-            fontSize: 12, fontWeight: 700,
-          }}>{STATUS_LABEL[order.status] ?? order.status}</span>
+          <span className="pill" style={{ marginLeft: "auto", background: statusColor + "25", color: statusColor }}>
+            {STATUS_LABEL[order.status] ?? order.status}
+          </span>
         </div>
       </div>
 
       <div className="page" style={{ padding: "14px 14px 0" }}>
-        {/* Customer card */}
-        <Section title="Customer">
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        {/* Customer */}
+        <div className="section-title">CUSTOMER</div>
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{
-              width: 48, height: 48, borderRadius: 16, flexShrink: 0,
-              background: "linear-gradient(135deg, #1A6FA820, #0FBCD420)",
-              border: "1px solid rgba(15,188,212,0.2)",
+              width: 44, height: 44, borderRadius: 22,
+              background: "linear-gradient(135deg, var(--ocean-blue), var(--aqua))",
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 20, fontWeight: 800, color: "#fff",
-            }}>{(order.user?.name ?? "?").charAt(0).toUpperCase()}</div>
+              fontSize: 18, fontWeight: 700, color: "#fff",
+            }}>
+              {(order.user?.name ?? "?").charAt(0).toUpperCase()}
+            </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.user?.name ?? "Unknown"}</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{order.user?.phone ?? ""}</div>
+              <div style={{ fontSize: 13, color: "var(--text-muted)" }}>{order.user?.phone ?? ""}</div>
             </div>
           </div>
           {order.deliveryAddress && (
-            <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", gap: 8 }}>
-              <span style={{ fontSize: 16 }}>📍</span>
-              <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: 0.5, marginBottom: 3 }}>DELIVERY ADDRESS</div>
-                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{order.deliveryAddress}</div>
-              </div>
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 4 }}>📍 Delivery Address</div>
+              <div style={{ fontSize: 13, color: "#fff" }}>{order.deliveryAddress}</div>
             </div>
           )}
-        </Section>
+        </div>
 
-        {/* Items card */}
-        <Section title="Order Items">
+        {/* Items */}
+        <div className="section-title">ORDER ITEMS</div>
+        <div className="card" style={{ marginBottom: 12 }}>
           {order.items?.map((item: any) => (
-            <div key={item.id} style={{
-              display: "flex", justifyContent: "space-between", alignItems: "center",
-              padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,0.05)",
-            }}>
-              <div>
-                <div style={{ fontSize: 13, color: "#fff", fontWeight: 500 }}>{item.productName}</div>
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>× {item.quantity}</div>
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#D4AF37" }}>
-                EGP {parseFloat(item.totalPrice).toFixed(0)}
-              </div>
+            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+              <span style={{ fontSize: 13, color: "#fff" }}>{item.productName} × {item.quantity}</span>
+              <span style={{ fontSize: 13, color: "var(--gold)", fontWeight: 600 }}>EGP {parseFloat(item.totalPrice).toFixed(0)}</span>
             </div>
           ))}
-          <div style={{ paddingTop: 10 }}>
-            <TotalRow label="Subtotal" value={parseFloat(order.subtotal)} />
-            {parseFloat(order.deliveryFee ?? 0) > 0 && <TotalRow label="Delivery Fee" value={parseFloat(order.deliveryFee)} />}
-            {parseFloat(order.discount ?? 0) > 0 && <TotalRow label="Discount" value={-parseFloat(order.discount)} accent />}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.08)", marginTop: 6 }}>
-              <span style={{ fontSize: 16, fontWeight: 800, color: "#fff" }}>Total</span>
-              <span style={{ fontSize: 18, fontWeight: 900, color: "#D4AF37" }}>EGP {parseFloat(order.total).toFixed(0)}</span>
-            </div>
+          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 10 }}>
+            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Subtotal</span>
+            <span style={{ fontSize: 13, color: "#fff" }}>EGP {parseFloat(order.subtotal).toFixed(0)}</span>
           </div>
-        </Section>
+          {parseFloat(order.deliveryFee ?? 0) > 0 && (
+            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 6 }}>
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>Delivery</span>
+              <span style={{ fontSize: 13, color: "#fff" }}>EGP {parseFloat(order.deliveryFee).toFixed(0)}</span>
+            </div>
+          )}
+          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 10, borderTop: "1px solid var(--border)", marginTop: 6 }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>Total</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "var(--gold)" }}>EGP {parseFloat(order.total).toFixed(0)}</span>
+          </div>
+        </div>
 
-        {/* Rider assignment */}
-        <Section title="Delivery Rider">
+        {/* Rider */}
+        <div className="section-title">DELIVERY RIDER</div>
+        <div className="card" style={{ marginBottom: 12 }}>
           {order.rider ? (
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{
-                width: 48, height: 48, borderRadius: 16, flexShrink: 0,
-                background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.25)",
+                width: 44, height: 44, borderRadius: 22,
+                background: "linear-gradient(135deg, #22C55E30, #22C55E10)",
+                border: "1px solid #22C55E40",
                 display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22,
-              }}>🛵</div>
-              <div style={{ flex: 1 }}>
+              }}>🏍️</div>
+              <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.rider.user?.name}</div>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
-                  {order.rider.user?.phone} · {order.rider.vehicleType}
-                </div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{order.rider.user?.phone} · {order.rider.vehicleType}</div>
               </div>
               <button
                 onClick={() => setShowRiders(true)}
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "6px 12px", color: "rgba(255,255,255,0.5)", fontSize: 12, cursor: "pointer" }}
+                style={{ marginLeft: "auto", background: "rgba(255,255,255,0.08)", border: "none", borderRadius: 10, padding: "6px 12px", color: "var(--text-muted)", fontSize: 12, cursor: "pointer" }}
               >Change</button>
             </div>
           ) : (
             <button
               onClick={() => setShowRiders(true)}
-              style={{
-                width: "100%", padding: "14px", borderRadius: 14,
-                background: "rgba(212,175,55,0.08)", border: "1.5px dashed rgba(212,175,55,0.3)",
-                color: "#D4AF37", fontSize: 14, fontWeight: 600, cursor: "pointer",
-              }}
-            >🛵 Assign a Rider</button>
+              className="btn-gold"
+              style={{ background: "rgba(212,175,55,0.15)", color: "var(--gold)", border: "1px solid rgba(212,175,55,0.3)" }}
+            >
+              + Assign Rider
+            </button>
           )}
-        </Section>
+        </div>
 
-        {/* Status actions */}
+        {/* Status Actions */}
         {nextStatuses.length > 0 && (
-          <Section title="Update Status">
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {nextStatuses.map(s => {
-                const c = STATUS_COLOR[s] ?? "#3B82F6";
-                return (
-                  <button key={s} onClick={() => updateStatus(s)} disabled={updating} style={{
-                    background: c + "14", border: `1.5px solid ${c}30`,
+          <>
+            <div className="section-title">UPDATE STATUS</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+              {nextStatuses.map(s => (
+                <button
+                  key={s}
+                  onClick={() => updateStatus(s)}
+                  disabled={updating}
+                  style={{
+                    background: (STATUS_COLOR[s] ?? "#3B82F6") + "20",
+                    border: `1px solid ${(STATUS_COLOR[s] ?? "#3B82F6")}40`,
                     borderRadius: 14, padding: "14px 20px",
-                    color: c, fontWeight: 700, fontSize: 14, cursor: "pointer",
-                    display: "flex", alignItems: "center", gap: 8,
+                    color: STATUS_COLOR[s] ?? "#3B82F6",
+                    fontWeight: 700, fontSize: 14, cursor: "pointer",
+                    display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                     opacity: updating ? 0.5 : 1,
-                  }}>
-                    <span style={{ fontSize: 18 }}>→</span> Move to: {STATUS_LABEL[s] ?? s}
-                  </button>
-                );
-              })}
+                  }}
+                >
+                  → {STATUS_LABEL[s] ?? s}
+                </button>
+              ))}
             </div>
-          </Section>
+          </>
         )}
       </div>
 
-      {/* Rider picker sheet */}
+      {/* Riders sheet */}
       {showRiders && (
         <div className="modal-overlay" onClick={() => setShowRiders(false)}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
             <div className="modal-handle" />
-            <div style={{ fontSize: 17, fontWeight: 700, color: "#fff", marginBottom: 4 }}>Assign Rider</div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginBottom: 16 }}>
-              {availableRiders.length} rider{availableRiders.length !== 1 ? "s" : ""} available
-            </div>
-            {availableRiders.length === 0 && (
-              <div style={{ textAlign: "center", padding: "24px 0", color: "rgba(255,255,255,0.35)", fontSize: 13 }}>
-                No available riders. Set a rider's status to "Available" in the Riders tab.
-              </div>
-            )}
-            {availableRiders.map(rider => (
+            <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 16 }}>Select Rider</div>
+            {riders.filter(r => r.status !== "offline").map(rider => (
               <div
                 key={rider.id}
-                className="press-item card-sm"
+                className="card-sm press-item"
                 onClick={() => assignRider(rider.id)}
-                style={{
-                  marginBottom: 8, display: "flex", alignItems: "center", gap: 12,
-                  borderColor: order.riderId === rider.id ? "#22C55E" : "var(--border)",
-                }}
+                style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 12, borderColor: order.riderId === rider.id ? "#22C55E" : "var(--border)" }}
               >
-                <div style={{
-                  width: 40, height: 40, borderRadius: 12, background: "#22C55E18",
-                  border: "1px solid #22C55E30", display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 18, fontWeight: 700, color: "#fff",
-                }}>{rider.user?.name?.charAt(0) ?? "?"}</div>
+                <div style={{ fontSize: 24 }}>🏍️</div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{rider.user?.name}</div>
-                  <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{rider.vehicleType} · {rider.user?.phone}</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{rider.vehicleType} · {rider.status}</div>
                 </div>
-                {order.riderId === rider.id && <span style={{ color: "#22C55E", fontSize: 20 }}>✓</span>}
+                {order.riderId === rider.id && <span style={{ color: "#22C55E", fontSize: 18 }}>✓</span>}
               </div>
             ))}
+            {riders.filter(r => r.status !== "offline").length === 0 && (
+              <div style={{ textAlign: "center", color: "var(--text-muted)", padding: 20, fontSize: 13 }}>
+                No available riders. Set a rider to "Available" first.
+              </div>
+            )}
             <button className="btn-outline" style={{ marginTop: 12 }} onClick={() => setShowRiders(false)}>Cancel</button>
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 8 }}>{title}</div>
-      <div style={{ background: "#162236", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, padding: "14px 16px" }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function TotalRow({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0" }}>
-      <span style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>{label}</span>
-      <span style={{ fontSize: 13, color: accent ? "#22C55E" : "rgba(255,255,255,0.7)" }}>
-        {accent && value < 0 ? "-" : ""}EGP {Math.abs(value).toFixed(0)}
-      </span>
     </div>
   );
 }

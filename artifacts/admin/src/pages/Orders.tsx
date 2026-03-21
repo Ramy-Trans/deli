@@ -10,28 +10,14 @@ const STATUS_LABEL: Record<string, string> = {
   on_the_way: "On The Way", near_customer: "Almost There",
   delivered: "Delivered", completed: "Completed", cancelled: "Cancelled",
 };
+
 const STATUS_COLOR: Record<string, string> = {
   placed: "#3B82F6", payment_pending: "#F59E0B", accepted: "#22C55E",
-  preparing: "#8B5CF6", packed: "#06B6D4", waiting_rider: "#F59E0B",
-  rider_assigned: "#0FBCD4", picked_up: "#F97316",
-  on_the_way: "#D4AF37", near_customer: "#F97316",
-  delivered: "#22C55E", completed: "#22C55E", cancelled: "#EF4444",
-};
-const STATUS_ICON: Record<string, string> = {
-  placed: "📥", payment_pending: "💳", accepted: "✅",
-  preparing: "👨‍🍳", packed: "📦", on_the_way: "🛵",
-  near_customer: "📍", delivered: "🎉", completed: "✓", cancelled: "✕",
+  preparing: "#8B5CF6", packed: "#06B6D4", on_the_way: "#D4AF37",
+  near_customer: "#F97316", delivered: "#22C55E", completed: "#22C55E", cancelled: "#EF4444",
 };
 
-const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "placed", label: "Placed" },
-  { key: "accepted", label: "Accepted" },
-  { key: "preparing", label: "Preparing" },
-  { key: "on_the_way", label: "On The Way" },
-  { key: "delivered", label: "Delivered" },
-  { key: "cancelled", label: "Cancelled" },
-];
+const FILTERS = ["all", "placed", "accepted", "preparing", "on_the_way", "delivered", "cancelled"];
 
 export default function OrdersPage() {
   const [, setLoc] = useLocation();
@@ -40,10 +26,12 @@ export default function OrdersPage() {
   const [filter, setFilter] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = (quiet = false) => {
-    if (!quiet) setLoading(true); else setRefreshing(true);
+  const load = async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    else setRefreshing(true);
     apiFetch("/api/admin/orders")
-      .then(setOrders).catch(() => {})
+      .then(setOrders)
+      .catch(() => {})
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
 
@@ -52,64 +40,43 @@ export default function OrdersPage() {
   const shown = filter === "all" ? orders : orders.filter(o => o.status === filter);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
-      <div style={{
-        background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)",
-        padding: "52px 20px 16px",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-          <div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: "#fff" }}>Orders</div>
-            <div style={{ fontSize: 12, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>
-              {shown.length} order{shown.length !== 1 ? "s" : ""}{filter !== "all" ? ` (${STATUS_LABEL[filter] ?? filter})` : ""}
-            </div>
-          </div>
+    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
+      <div className="header-gradient">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#fff" }}>Orders</div>
           <button
             onClick={() => load(true)}
-            style={{
-              background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)",
-              borderRadius: 20, padding: "7px 16px", color: "#fff", fontSize: 12, cursor: "pointer",
-              display: "flex", alignItems: "center", gap: 6,
-            }}
-          >
-            {refreshing ? "⟳" : "↻"} Refresh
-          </button>
+            style={{ background: "rgba(255,255,255,0.1)", border: "none", borderRadius: 20, padding: "6px 14px", color: "#fff", fontSize: 12, cursor: "pointer" }}
+          >{refreshing ? "..." : "↻ Refresh"}</button>
         </div>
-        {/* Filter bar */}
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, scrollbarWidth: "none" }}>
-          {FILTERS.map(f => {
-            const active = filter === f.key;
-            const color = f.key === "all" ? "#D4AF37" : (STATUS_COLOR[f.key] ?? "#D4AF37");
-            return (
-              <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
-                style={{
-                  flexShrink: 0, borderRadius: 20, padding: "6px 14px",
-                  border: `1.5px solid ${active ? color : "rgba(255,255,255,0.12)"}`,
-                  background: active ? color + "22" : "rgba(255,255,255,0.04)",
-                  color: active ? color : "rgba(255,255,255,0.5)",
-                  fontSize: 12, fontWeight: 600, cursor: "pointer",
-                  transition: "all 0.15s",
-                }}
-              >{f.label}</button>
-            );
-          })}
+        {/* Filter pills scroll */}
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+          {FILTERS.map(f => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              style={{
+                flexShrink: 0, borderRadius: 20, padding: "5px 14px",
+                border: `1px solid ${filter === f ? (STATUS_COLOR[f] ?? "var(--gold)") : "rgba(255,255,255,0.15)"}`,
+                background: filter === f ? (STATUS_COLOR[f] ?? "var(--gold)") + "25" : "transparent",
+                color: filter === f ? (STATUS_COLOR[f] ?? "var(--gold)") : "rgba(255,255,255,0.6)",
+                fontSize: 12, fontWeight: 600, cursor: "pointer",
+              }}
+            >
+              {f === "all" ? "All" : STATUS_LABEL[f] ?? f}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className="page" style={{ padding: "12px 12px 0" }}>
+      <div className="page" style={{ padding: 12 }}>
         {loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner" /></div>
         ) : shown.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px", color: "rgba(255,255,255,0.3)" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
-            <div style={{ fontSize: 16, fontWeight: 600 }}>No orders found</div>
-          </div>
+          <div style={{ textAlign: "center", padding: 60, color: "var(--text-muted)" }}>No orders found</div>
         ) : (
-          shown.map(order => (
-            <OrderCard key={order.id} order={order} onTap={() => setLoc(`/orders/${order.id}`)} />
+          shown.map((order, i) => (
+            <OrderRow key={order.id} order={order} onTap={() => setLoc(`/orders/${order.id}`)} />
           ))
         )}
       </div>
@@ -118,70 +85,38 @@ export default function OrdersPage() {
   );
 }
 
-function OrderCard({ order, onTap }: { order: any; onTap: () => void }) {
+function OrderRow({ order, onTap }: { order: any; onTap: () => void }) {
   const color = STATUS_COLOR[order.status] ?? "#3B82F6";
-  const icon = STATUS_ICON[order.status] ?? "📋";
-  const time = new Date(order.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" });
-
   return (
     <div
-      className="press-item"
+      className="card press-item"
       onClick={onTap}
-      style={{
-        marginBottom: 10,
-        background: "#162236", border: "1px solid rgba(255,255,255,0.07)",
-        borderRadius: 18, overflow: "hidden",
-      }}
+      style={{ marginBottom: 10, borderLeft: `3px solid ${color}` }}
     >
-      {/* Status bar at top */}
-      <div style={{ height: 3, background: color, opacity: 0.8 }} />
-
-      <div style={{ padding: "14px 16px" }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{
-              width: 40, height: 40, borderRadius: 12,
-              background: color + "18", border: `1px solid ${color}30`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 20,
-            }}>{icon}</div>
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{order.orderNumber}</div>
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
-                {order.user?.name ?? "Unknown"} · {time}
-              </div>
-            </div>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 8 }}>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{order.orderNumber}</div>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
+            {order.user?.name ?? "Unknown"} · {order.user?.phone ?? ""}
           </div>
-          <span style={{
-            display: "inline-flex", alignItems: "center",
-            padding: "4px 10px", borderRadius: 20,
-            background: color + "18", color, fontSize: 11, fontWeight: 700,
-          }}>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+          <span className="pill" style={{ background: color + "20", color }}>
             {STATUS_LABEL[order.status] ?? order.status}
           </span>
+          <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+            {new Date(order.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" })}
+          </span>
         </div>
-
-        <div style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.06)",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
-              {order.items?.length ?? 0} item{order.items?.length !== 1 ? "s" : ""}
-            </span>
-            {order.rider && (
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
-                · 🛵 {order.rider.user?.name}
-              </span>
-            )}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 16, fontWeight: 800, color: "#D4AF37" }}>
-              EGP {parseFloat(order.total).toFixed(0)}
-            </span>
-            <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 18 }}>›</span>
-          </div>
-        </div>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+          {order.items?.length ?? 0} item{order.items?.length !== 1 ? "s" : ""}
+          {order.rider ? ` · 🚴 ${order.rider.user?.name}` : ""}
+        </span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: "var(--gold)" }}>
+          EGP {parseFloat(order.total).toFixed(0)}
+        </span>
       </div>
     </div>
   );
