@@ -1,135 +1,142 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { apiFetch } from "@/lib/api";
-import BottomTabs from "@/components/BottomTabs";
 
 interface Stats {
-  totalOrders: number; todayOrders: number; todayRevenue: number;
-  availableRiders: number; deliveringRiders: number; totalRiders: number;
+  totalOrders: number;
+  todayOrders: number;
+  todayRevenue: number;
+  availableRiders: number;
+  deliveringRiders: number;
+  totalRiders: number;
 }
 
 export default function DashboardPage() {
-  const [, setLoc] = useLocation();
+  const [, setLocation] = useLocation();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch("/api/admin/stats").then(setStats).catch(() => {}).finally(() => setLoading(false));
-    const interval = setInterval(() => {
-      apiFetch("/api/admin/stats").then(setStats).catch(() => {});
-    }, 30000);
-    return () => clearInterval(interval);
+    apiFetch("/api/admin/stats")
+      .then(setStats)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  const logout = () => { localStorage.removeItem("admin_token"); window.location.reload(); };
+  const handleLogout = () => {
+    localStorage.removeItem("admin_token");
+    setLocation("/login");
+  };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
-      <div className="header-gradient" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-            <span style={{ fontSize: 28 }}>🦅</span>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>Sea Gull Admin</div>
-              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.55)" }}>Management Dashboard</div>
-            </div>
-          </div>
-        </div>
-        <button onClick={logout} style={{
-          background: "rgba(255,255,255,0.1)", border: "none", borderRadius: 20,
-          padding: "6px 14px", color: "rgba(255,255,255,0.7)", fontSize: 12, cursor: "pointer",
-        }}>Logout</button>
-      </div>
+    <div className="min-h-screen" style={{ background: "#0D1B2A" }}>
+      <Navbar onLogout={handleLogout} active="/" />
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <h1 className="text-2xl font-bold text-white mb-2">Dashboard</h1>
+        <p className="text-blue-300 mb-8">Overview of Sea Gull Restaurant operations</p>
 
-      <div className="page" style={{ padding: "16px 16px 0" }}>
         {loading ? (
-          <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
-            <div className="spinner" />
+          <div className="flex items-center justify-center h-40">
+            <div className="w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
-          <>
-            {/* Today highlight */}
-            <div style={{
-              background: "linear-gradient(135deg, rgba(212,175,55,0.15), rgba(212,175,55,0.05))",
-              border: "1px solid rgba(212,175,55,0.25)",
-              borderRadius: 20, padding: "20px 20px", marginBottom: 14,
-            }}>
-              <div className="section-title" style={{ color: "var(--gold)" }}>TODAY</div>
-              <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}>
-                <div>
-                  <div style={{ fontSize: 34, fontWeight: 800, color: "#fff" }}>
-                    EGP {(stats?.todayRevenue ?? 0).toFixed(0)}
-                  </div>
-                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 2 }}>Revenue today</div>
-                </div>
-                <div style={{ marginLeft: "auto", textAlign: "right" }}>
-                  <div style={{ fontSize: 28, fontWeight: 800, color: "var(--aqua)" }}>{stats?.todayOrders ?? 0}</div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }}>orders today</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Stats grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
-              <StatCard icon="📦" label="Total Orders" value={stats?.totalOrders ?? 0} color="#3B82F6" />
-              <StatCard icon="🟢" label="Available Riders" value={stats?.availableRiders ?? 0} color="#22C55E" />
-              <StatCard icon="🚴" label="Delivering Now" value={stats?.deliveringRiders ?? 0} color="#F97316" />
-              <StatCard icon="👤" label="Total Riders" value={stats?.totalRiders ?? 0} color="var(--aqua)" />
-            </div>
-
-            {/* Quick actions */}
-            <div className="section-title">QUICK ACTIONS</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-              <QuickAction
-                icon="📋" title="Manage Orders"
-                desc="View, update, assign riders"
-                color="#3B82F6"
-                onClick={() => setLoc("/orders")}
-              />
-              <QuickAction
-                icon="🏍️" title="Manage Riders"
-                desc="Create accounts, set status"
-                color="var(--aqua)"
-                onClick={() => setLoc("/riders")}
-              />
-            </div>
-          </>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <StatCard label="Total Orders" value={stats?.totalOrders ?? 0} icon="📦" color="#3B82F6" />
+            <StatCard label="Today's Orders" value={stats?.todayOrders ?? 0} icon="🗓️" color="#8B5CF6" />
+            <StatCard label="Today's Revenue" value={`EGP ${(stats?.todayRevenue ?? 0).toFixed(0)}`} icon="💰" color="#D4AF37" />
+            <StatCard label="Available Riders" value={stats?.availableRiders ?? 0} icon="🟢" color="#22C55E" />
+            <StatCard label="Delivering Now" value={stats?.deliveringRiders ?? 0} icon="🚴" color="#F97316" />
+            <StatCard label="Total Riders" value={stats?.totalRiders ?? 0} icon="👤" color="#06B6D4" />
+          </div>
         )}
+
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <QuickAction
+            title="Manage Orders"
+            description="View all orders, update status, assign riders"
+            icon="📋"
+            onClick={() => setLocation("/orders")}
+          />
+          <QuickAction
+            title="Manage Riders"
+            description="Create rider accounts, view rider status"
+            icon="🏍️"
+            onClick={() => setLocation("/riders")}
+          />
+        </div>
       </div>
-      <BottomTabs />
     </div>
   );
 }
 
-function StatCard({ icon, label, value, color }: { icon: string; label: string; value: number; color: string }) {
+function StatCard({ label, value, icon, color }: { label: string; value: number | string; icon: string; color: string }) {
   return (
-    <div className="card">
-      <div style={{ fontSize: 24, marginBottom: 8 }}>{icon}</div>
-      <div style={{ fontSize: 26, fontWeight: 800, color: "#fff" }}>{value}</div>
-      <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{label}</div>
-      <div style={{ height: 3, borderRadius: 2, background: color, marginTop: 10, opacity: 0.6 }} />
+    <div className="rounded-2xl p-5 border border-white/10" style={{ background: "rgba(255,255,255,0.05)" }}>
+      <div className="flex items-center gap-3 mb-3">
+        <span className="text-2xl">{icon}</span>
+        <div className="w-2 h-2 rounded-full" style={{ background: color }} />
+      </div>
+      <div className="text-2xl font-bold text-white mb-1">{value}</div>
+      <div className="text-sm text-blue-300">{label}</div>
     </div>
   );
 }
 
-function QuickAction({ icon, title, desc, color, onClick }: { icon: string; title: string; desc: string; color: string; onClick: () => void }) {
+function QuickAction({ title, description, icon, onClick }: { title: string; description: string; icon: string; onClick: () => void }) {
   return (
-    <div
-      className="card press-item"
+    <button
       onClick={onClick}
-      style={{ display: "flex", alignItems: "center", gap: 14 }}
+      className="w-full text-left rounded-2xl p-5 border border-white/10 hover:border-yellow-400/50 transition-colors"
+      style={{ background: "rgba(255,255,255,0.05)" }}
     >
-      <div style={{
-        width: 48, height: 48, borderRadius: 14,
-        background: color + "20", border: `1px solid ${color}30`,
-        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0,
-      }}>{icon}</div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{title}</div>
-        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{desc}</div>
+      <div className="text-3xl mb-3">{icon}</div>
+      <div className="text-white font-bold mb-1">{title}</div>
+      <div className="text-blue-300 text-sm">{description}</div>
+      <div className="mt-3 text-yellow-400 text-sm font-medium">Open →</div>
+    </button>
+  );
+}
+
+export function Navbar({ onLogout, active }: { onLogout: () => void; active: string }) {
+  const [, setLocation] = useLocation();
+  const links = [
+    { label: "Dashboard", path: "/" },
+    { label: "Orders", path: "/orders" },
+    { label: "Riders", path: "/riders" },
+  ];
+  return (
+    <nav className="border-b border-white/10" style={{ background: "rgba(0,0,0,0.3)" }}>
+      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "linear-gradient(135deg, #D4AF37, #F0D060)" }}>
+              <span className="text-sm">🦅</span>
+            </div>
+            <span className="text-white font-bold text-sm hidden sm:block">Sea Gull Admin</span>
+          </div>
+          <div className="flex gap-1">
+            {links.map(link => (
+              <button
+                key={link.path}
+                onClick={() => setLocation(link.path)}
+                className="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+                style={{
+                  background: active === link.path ? "rgba(212,175,55,0.2)" : "transparent",
+                  color: active === link.path ? "#D4AF37" : "#93c5fd",
+                }}
+              >
+                {link.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button
+          onClick={onLogout}
+          className="text-sm text-blue-300 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10"
+        >
+          Logout
+        </button>
       </div>
-      <span style={{ color: "var(--gold)", fontSize: 18 }}>›</span>
-    </div>
+    </nav>
   );
 }

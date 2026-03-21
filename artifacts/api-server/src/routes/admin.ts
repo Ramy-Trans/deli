@@ -56,7 +56,7 @@ router.get("/stats", requireAdmin, async (req, res) => {
     const [onlineRidersRow] = await db
       .select({ count: count() })
       .from(ridersTable)
-      .where(eq(ridersTable.status, "busy" as any));
+      .where(eq(ridersTable.status, "delivering" as any));
 
     const [totalRidersRow] = await db.select({ count: count() }).from(ridersTable);
 
@@ -159,7 +159,7 @@ router.patch("/orders/:id/assign-rider", requireAdmin, async (req, res) => {
     if (riderId) {
       await db
         .update(ridersTable)
-        .set({ status: "busy" as any })
+        .set({ status: "delivering" as any })
         .where(eq(ridersTable.id, riderId));
     }
 

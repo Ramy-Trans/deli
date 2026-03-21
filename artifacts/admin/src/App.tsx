@@ -1,20 +1,23 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
 import LoginPage from "@/pages/Login";
 import DashboardPage from "@/pages/Dashboard";
 import OrdersPage from "@/pages/Orders";
 import RidersPage from "@/pages/Riders";
-import OrderDetailPage from "@/pages/OrderDetail";
 
 const queryClient = new QueryClient();
+
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const API = `https://${import.meta.env.VITE_DOMAIN ?? window.location.host}`;
 
-function isAuthed() {
-  return !!localStorage.getItem("admin_token");
-}
+export { API };
 
-function Guard({ component: Component }: { component: React.ComponentType }) {
-  if (!isAuthed()) return <LoginPage />;
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const token = localStorage.getItem("admin_token");
+  if (!token) {
+    return <LoginPage />;
+  }
   return <Component />;
 }
 
@@ -22,24 +25,22 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
-      <Route path="/" component={() => <Guard component={DashboardPage} />} />
-      <Route path="/orders" component={() => <Guard component={OrdersPage} />} />
-      <Route path="/orders/:id" component={() => <Guard component={OrderDetailPage} />} />
-      <Route path="/riders" component={() => <Guard component={RidersPage} />} />
+      <Route path="/" component={() => <ProtectedRoute component={DashboardPage} />} />
+      <Route path="/orders" component={() => <ProtectedRoute component={OrdersPage} />} />
+      <Route path="/riders" component={() => <ProtectedRoute component={RidersPage} />} />
     </Switch>
   );
 }
 
-export default function App() {
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="phone-shell">
-        <div className="phone-screen">
-          <WouterRouter base={BASE}>
-            <Router />
-          </WouterRouter>
-        </div>
-      </div>
+      <WouterRouter base={BASE}>
+        <Router />
+      </WouterRouter>
+      <Toaster />
     </QueryClientProvider>
   );
 }
+
+export default App;

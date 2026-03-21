@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { apiFetch } from "@/lib/api";
 
 export default function LoginPage() {
-  const [, setLoc] = useLocation();
+  const [, setLocation] = useLocation();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,81 +19,52 @@ export default function LoginPage() {
         headers: { Authorization: "" },
       });
       localStorage.setItem("admin_token", data.token);
-      setLoc("/");
+      setLocation("/");
     } catch {
-      setError("Wrong password. Please try again.");
+      setError("Invalid password. Try again.");
     }
     setLoading(false);
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
-      {/* Header gradient */}
-      <div style={{
-        background: "linear-gradient(160deg, #0A1628 0%, #1A6FA8 60%, #0FBCD4 100%)",
-        padding: "64px 24px 48px",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 16,
-      }}>
-        <div style={{
-          width: 88, height: 88,
-          borderRadius: 28,
-          background: "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(212,175,55,0.1))",
-          border: "2px solid rgba(212,175,55,0.4)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 40,
-        }}>🦅</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#fff", letterSpacing: -0.5 }}>Sea Gull Admin</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 4 }}>Restaurant Management</div>
-        </div>
-      </div>
-
-      {/* Form */}
-      <div style={{ flex: 1, padding: "32px 20px 40px" }}>
-        <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div>
-            <label className="form-label">Admin Password</label>
-            <div style={{ position: "relative" }}>
-              <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 18 }}>🔐</span>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="input"
-                style={{ paddingLeft: 44 }}
-                autoComplete="current-password"
-                required
-              />
-            </div>
+    <div className="min-h-screen flex items-center justify-center" style={{ background: "linear-gradient(135deg, #0D1B2A 0%, #1A3A5C 100%)" }}>
+      <div className="w-full max-w-sm mx-4">
+        <div className="text-center mb-8">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl flex items-center justify-center" style={{ background: "linear-gradient(135deg, #D4AF37, #F0D060)" }}>
+            <svg viewBox="0 0 24 24" fill="none" className="w-10 h-10" stroke="#0D1B2A" strokeWidth={2}>
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
           </div>
+          <h1 className="text-2xl font-bold text-white">Sea Gull Admin</h1>
+          <p className="text-blue-300 mt-1 text-sm">Restaurant Management Portal</p>
+        </div>
 
+        <form onSubmit={handleLogin} className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-blue-200 mb-2">Admin Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Enter admin password"
+              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/30 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              required
+            />
+          </div>
           {error && (
-            <div style={{
-              background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)",
-              borderRadius: 12, padding: "10px 14px", color: "#f87171", fontSize: 13,
-            }}>
+            <div className="mb-4 px-4 py-2 bg-red-500/20 border border-red-400/30 rounded-xl text-red-300 text-sm">
               {error}
             </div>
           )}
-
-          <button type="submit" className="btn-gold" disabled={loading} style={{ marginTop: 8 }}>
-            {loading ? (
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} />
-                Signing in...
-              </span>
-            ) : "Sign In →"}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 rounded-xl font-bold text-navy text-base transition-opacity hover:opacity-90 disabled:opacity-60"
+            style={{ background: "linear-gradient(135deg, #D4AF37, #F0D060)", color: "#0D1B2A" }}
+          >
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
-
-        <div style={{ marginTop: 32, padding: "14px 16px", background: "rgba(15,188,212,0.08)", borderRadius: 12, border: "1px solid rgba(15,188,212,0.2)" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--aqua)", letterSpacing: 0.5, marginBottom: 4 }}>DEFAULT PASSWORD</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "monospace" }}>seagull-admin-2024</div>
-        </div>
       </div>
     </div>
   );
