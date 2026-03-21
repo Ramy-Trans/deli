@@ -26,6 +26,18 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
   - Dark Mode toggle
 - Egypt payment methods: Cash, Visa/Mastercard, Meeza, Fawry, Vodafone Cash, InstaPay
 
+### Admin Panel (Sea Gull Admin)
+- React web app at `/admin/` 
+- Login with password: `seagull-admin-2024` (can be changed via `ADMIN_PASSWORD` env var)
+- Dashboard: live stats (orders, riders, today's revenue)
+- Orders page: view all orders, update status step-by-step, assign riders to orders
+- Riders page: create rider accounts (name, phone, vehicle), delete riders, change status
+
+### Rider Dashboard
+- Accessible at `API_URL/rider` - a self-contained mobile web page
+- Rider enters their name and the Order ID assigned by admin → starts GPS tracking
+- Admin copies the rider dashboard URL from the Riders page and shares it with the rider
+
 ### What Needs to Be Added for Full Production
 - Real menu data from the client (products, images, prices)
 - Real delivery coordinates (real branch addresses)
