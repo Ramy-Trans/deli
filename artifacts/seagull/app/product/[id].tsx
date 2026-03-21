@@ -27,13 +27,16 @@ import { useGetProduct } from "@workspace/api-client-react";
 
 const { width, height } = Dimensions.get("window");
 
-const SPICE_LABELS: Record<string, string> = {
-  none: "Not Spicy",
-  mild: "Mild",
-  medium: "Medium",
-  hot: "Hot",
-  extra_hot: "Extra Hot",
-};
+function useSpiceLabels() {
+  const { t } = useLanguage();
+  return {
+    none: t.spiceNone,
+    mild: t.spiceMild,
+    medium: t.spiceMedium,
+    hot: t.spiceHot,
+    extra_hot: t.spiceExtraHot,
+  } as Record<string, string>;
+}
 
 const SPICE_COLORS: Record<string, string> = {
   none: "#27AE60",
@@ -47,6 +50,7 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const SPICE_LABELS = useSpiceLabels();
   const { addItem, setBranchId } = useCart();
   const insets = useSafeAreaInsets();
   const { data: product, isLoading } = useGetProduct(Number(id));

@@ -8,24 +8,33 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
-
-const AWARDS = [
-  { icon: "trophy", label: "Best Seafood Restaurant 2024", org: "Egypt Food Awards" },
-  { icon: "star-circle", label: "5-Star Food Safety Rating", org: "Ministry of Health" },
-  { icon: "heart", label: "Most Loved Restaurant", org: "Cairo Foodies 2023" },
-];
-
-const STATS = [
-  { value: "25+", label: "Years of Excellence" },
-  { value: "50K+", label: "Happy Customers" },
-  { value: "3", label: "Premium Branches" },
-  { value: "4.9", label: "Average Rating" },
-];
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AboutScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const router = useRouter();
+  const { t } = useLanguage();
+
+  const STATS = [
+    { value: "25+", label: t.statYears },
+    { value: "50K+", label: t.statCustomers },
+    { value: "3", label: t.statBranches },
+    { value: "4.9", label: t.statRating },
+  ];
+
+  const VALUES = [
+    { icon: "fish", title: t.valueFreshnessTitle, desc: t.valueFreshnessDesc },
+    { icon: "leaf", title: t.valueSustainTitle, desc: t.valueSustainDesc },
+    { icon: "heart", title: t.valueFamilyTitle, desc: t.valueFamilyDesc },
+    { icon: "shield-check", title: t.valueSafetyTitle, desc: t.valueSafetyDesc },
+  ];
+
+  const AWARDS = [
+    { icon: "trophy", label: t.award1Label, org: t.award1Org },
+    { icon: "star-circle", label: t.award2Label, org: t.award2Org },
+    { icon: "heart", label: t.award3Label, org: t.award3Org },
+  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -36,7 +45,7 @@ export default function AboutScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>About Sea Gull</Text>
+          <Text style={styles.headerTitle}>{t.aboutSeaGull}</Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -47,7 +56,7 @@ export default function AboutScreen() {
             contentFit="contain"
           />
           <Text style={styles.logoTitle}>Sea Gull Restaurant</Text>
-          <Text style={styles.logoTagline}>Egypt's Premier Seafood Experience</Text>
+          <Text style={styles.logoTagline}>{t.aboutTagline}</Text>
         </View>
       </LinearGradient>
 
@@ -62,25 +71,14 @@ export default function AboutScreen() {
         </View>
 
         <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.gold }]}>Our Story</Text>
-          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-            Founded in 1999, Sea Gull Restaurant has been serving Cairo's finest seafood for over 25 years. 
-            What started as a small family restaurant in Zamalek has grown into one of Egypt's most celebrated seafood destinations.
-          </Text>
-          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-            Our chefs source the freshest daily catch directly from Egyptian fishermen in the Mediterranean and Red Sea, 
-            ensuring every dish reflects the authentic flavors of the sea.
-          </Text>
+          <Text style={[styles.sectionTitle, { color: colors.gold }]}>{t.ourStory}</Text>
+          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>{t.aboutBodyText1}</Text>
+          <Text style={[styles.bodyText, { color: colors.textSecondary }]}>{t.aboutBodyText2}</Text>
         </View>
 
         <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.gold }]}>Our Values</Text>
-          {[
-            { icon: "fish", title: "Freshness First", desc: "Every ingredient is sourced daily from trusted suppliers and Egyptian fishermen." },
-            { icon: "leaf", title: "Sustainability", desc: "We partner with sustainable fishing cooperatives to protect Egypt's marine ecosystem." },
-            { icon: "heart", title: "Family Heritage", desc: "Three generations of culinary tradition, passed down with love and precision." },
-            { icon: "shield-check", title: "Food Safety", desc: "We maintain the highest standards of food safety, certified by Egyptian health authorities." },
-          ].map((item) => (
+          <Text style={[styles.sectionTitle, { color: colors.gold }]}>{t.ourValues}</Text>
+          {VALUES.map((item) => (
             <View key={item.title} style={styles.valueRow}>
               <View style={[styles.valueIcon, { backgroundColor: colors.gold + "20" }]}>
                 <MaterialCommunityIcons name={item.icon as any} size={20} color={colors.gold} />
@@ -94,7 +92,7 @@ export default function AboutScreen() {
         </View>
 
         <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.gold }]}>Awards & Recognition</Text>
+          <Text style={[styles.sectionTitle, { color: colors.gold }]}>{t.awardsRecognition}</Text>
           {AWARDS.map((award) => (
             <View key={award.label} style={[styles.awardRow, { borderColor: colors.border }]}>
               <MaterialCommunityIcons name={award.icon as any} size={22} color={colors.gold} />
@@ -107,7 +105,7 @@ export default function AboutScreen() {
         </View>
 
         <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.gold }]}>Follow Us</Text>
+          <Text style={[styles.sectionTitle, { color: colors.gold }]}>{t.followUs}</Text>
           <View style={styles.socialRow}>
             {[
               { icon: "instagram", color: "#E1306C", label: "@seagullrest", url: "https://instagram.com" },
@@ -129,14 +127,14 @@ export default function AboutScreen() {
         <View style={styles.versionCard}>
           <Text style={[styles.versionText, { color: colors.textSecondary }]}>Sea Gull Restaurant App</Text>
           <Text style={[styles.versionNum, { color: colors.textSecondary }]}>Version 1.0.0 · Build 2024.1</Text>
-          <Text style={[styles.versionCopy, { color: colors.textSecondary }]}>© 2024 Sea Gull Restaurant. All rights reserved.</Text>
+          <Text style={[styles.versionCopy, { color: colors.textSecondary }]}>{t.versionCopyright}</Text>
           <View style={styles.legalRow}>
             <TouchableOpacity>
-              <Text style={[styles.legalLink, { color: colors.oceanBlue }]}>Privacy Policy</Text>
+              <Text style={[styles.legalLink, { color: colors.oceanBlue }]}>{t.privacyPolicyLink}</Text>
             </TouchableOpacity>
             <Text style={{ color: colors.textSecondary }}>·</Text>
             <TouchableOpacity>
-              <Text style={[styles.legalLink, { color: colors.oceanBlue }]}>Terms of Service</Text>
+              <Text style={[styles.legalLink, { color: colors.oceanBlue }]}>{t.termsOfServiceLink}</Text>
             </TouchableOpacity>
           </View>
         </View>

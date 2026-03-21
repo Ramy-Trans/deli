@@ -33,30 +33,19 @@ import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
 
-const HERO_PROMOS = [
-  {
-    id: "1",
-    title: "20% OFF First Order",
-    subtitle: "Use code WELCOME20",
-    gradient: ["#0A1628", "#1A6FA8"] as const,
-  },
-  {
-    id: "2",
-    title: "Free Delivery",
-    subtitle: "Orders above EGP 150",
-    gradient: ["#122848", "#0FBCD4"] as const,
-  },
-  {
-    id: "3",
-    title: "Family Feast Deal",
-    subtitle: "Serves 4-6 people",
-    gradient: ["#0D1F3C", "#1A6FA8"] as const,
-  },
-];
+function useHeroPromos() {
+  const { t } = useLanguage();
+  return [
+    { id: "1", title: t.promo1Title, subtitle: t.promo1Sub, gradient: ["#0A1628", "#1A6FA8"] as const },
+    { id: "2", title: t.promo2Title, subtitle: t.promo2Sub, gradient: ["#122848", "#0FBCD4"] as const },
+    { id: "3", title: t.promo3Title, subtitle: t.promo3Sub, gradient: ["#0D1F3C", "#1A6FA8"] as const },
+  ];
+}
 
 function HeroBanner() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const HERO_PROMOS = useHeroPromos();
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();

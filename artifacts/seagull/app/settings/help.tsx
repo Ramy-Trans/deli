@@ -7,49 +7,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
-
-const FAQS = [
-  {
-    category: "Orders",
-    icon: "package-variant",
-    color: "#3B82F6",
-    items: [
-      { q: "How do I track my order?", a: "Once your order is confirmed and a rider is assigned, go to Orders tab → tap your order → you'll see a live map with your rider's location and real-time ETA." },
-      { q: "Can I cancel my order?", a: "You can cancel your order within 2 minutes of placing it, as long as the restaurant hasn't started preparing it. Go to your order details and tap 'Cancel Order'." },
-      { q: "What if I receive the wrong item?", a: "Contact us immediately via the 'Contact Us' page or call us. We'll send the correct item or issue a full refund within 24 hours." },
-      { q: "How long does delivery take?", a: "Average delivery time is 30–45 minutes depending on your location and current kitchen load. Estimated time is shown at checkout." },
-    ],
-  },
-  {
-    category: "Payment",
-    icon: "credit-card",
-    color: "#22C55E",
-    items: [
-      { q: "What payment methods do you accept?", a: "We accept Cash on Delivery, Visa/Mastercard, Meeza cards, Fawry, Vodafone Cash, and InstaPay." },
-      { q: "Is my card information secure?", a: "Absolutely. We use 256-bit SSL encryption. Your card data is never stored on our servers — we use PCI-compliant payment processors." },
-      { q: "Can I get a refund?", a: "Refunds are processed within 3–5 business days for card payments. Cash refunds are handled by our support team directly." },
-    ],
-  },
-  {
-    category: "Loyalty Points",
-    icon: "trophy",
-    color: "#D4AF37",
-    items: [
-      { q: "How do I earn loyalty points?", a: "You earn 10 points for every EGP 100 spent. Points are credited automatically after your order is delivered." },
-      { q: "How do I redeem points?", a: "At checkout, you'll see an option to use your points. 100 points = EGP 10 discount. Minimum redemption is 50 points." },
-      { q: "Do points expire?", a: "Points are valid for 12 months from the date they were earned. You'll receive a reminder before they expire." },
-    ],
-  },
-  {
-    category: "Account",
-    icon: "account",
-    color: "#8B5CF6",
-    items: [
-      { q: "How do I change my phone number?", a: "For security reasons, phone number changes require identity verification. Please contact our support team to initiate this process." },
-      { q: "How do I delete my account?", a: "You can request account deletion by contacting our support team. Please note this action is irreversible and all your data and points will be lost." },
-    ],
-  },
-];
+import { useLanguage } from "@/context/LanguageContext";
 
 function FAQItem({ q, a, colors }: { q: string; a: string; colors: any }) {
   const [open, setOpen] = useState(false);
@@ -72,6 +30,50 @@ export default function HelpScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const router = useRouter();
+  const { t } = useLanguage();
+
+  const FAQS = [
+    {
+      category: t.faqCatOrders,
+      icon: "package-variant",
+      color: "#3B82F6",
+      items: [
+        { q: t.faqQ1, a: t.faqA1 },
+        { q: t.faqQ2, a: t.faqA2 },
+        { q: t.faqQ3, a: t.faqA3 },
+        { q: t.faqQ4, a: t.faqA4 },
+      ],
+    },
+    {
+      category: t.faqCatPayment,
+      icon: "credit-card",
+      color: "#22C55E",
+      items: [
+        { q: t.faqQ5, a: t.faqA5 },
+        { q: t.faqQ6, a: t.faqA6 },
+        { q: t.faqQ7, a: t.faqA7 },
+      ],
+    },
+    {
+      category: t.faqCatLoyalty,
+      icon: "trophy",
+      color: "#D4AF37",
+      items: [
+        { q: t.faqQ8, a: t.faqA8 },
+        { q: t.faqQ9, a: t.faqA9 },
+        { q: t.faqQ10, a: t.faqA10 },
+      ],
+    },
+    {
+      category: t.faqCatAccount,
+      icon: "account",
+      color: "#8B5CF6",
+      items: [
+        { q: t.faqQ11, a: t.faqA11 },
+        { q: t.faqQ12, a: t.faqA12 },
+      ],
+    },
+  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -81,19 +83,19 @@ export default function HelpScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Help Center</Text>
+          <Text style={styles.headerTitle}>{t.helpTitle}</Text>
           <View style={{ width: 40 }} />
         </View>
-        <Text style={styles.headerSub}>Frequently Asked Questions</Text>
+        <Text style={styles.headerSub}>{t.helpSubtitle}</Text>
       </LinearGradient>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         <View style={[styles.searchHint, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <MaterialCommunityIcons name="magnify" size={18} color={colors.textSecondary} />
           <Text style={[styles.searchHintText, { color: colors.textSecondary }]}>
-            Can't find what you're looking for?{" "}
+            {t.cantFindAnswer}{" "}
             <Text style={{ color: colors.oceanBlue, fontWeight: "700" }} onPress={() => router.push("/settings/contact")}>
-              Contact Us
+              {t.contactUs}
             </Text>
           </Text>
         </View>
@@ -120,8 +122,8 @@ export default function HelpScreen() {
         >
           <MaterialCommunityIcons name="headset" size={28} color="#fff" />
           <View style={{ flex: 1 }}>
-            <Text style={styles.contactTitle}>Still need help?</Text>
-            <Text style={styles.contactDesc}>Our support team is available 10 AM – 10 PM daily</Text>
+            <Text style={styles.contactTitle}>{t.stillNeedHelp}</Text>
+            <Text style={styles.contactDesc}>{t.supportAvailable}</Text>
           </View>
           <MaterialCommunityIcons name="arrow-right" size={20} color="rgba(255,255,255,0.7)" />
         </TouchableOpacity>

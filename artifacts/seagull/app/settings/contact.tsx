@@ -11,13 +11,11 @@ import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 
-const CONTACT_CHANNELS = [
-  { icon: "phone", label: "Call Us", value: "+20 12 00157302", color: "#22C55E", onPress: () => Linking.openURL("tel:+201200157302") },
-  { icon: "whatsapp", label: "WhatsApp", value: "+20 12 00157302", color: "#25D366", onPress: () => Linking.openURL("https://wa.me/201200157302") },
-  { icon: "email", label: "Email", value: "support@seagull.eg", color: "#3B82F6", onPress: () => Linking.openURL("mailto:support@seagull.eg") },
+const CONTACT_CHANNELS_CONFIG = [
+  { icon: "phone", key: "contactCallUs" as const, value: "+20 12 00157302", color: "#22C55E", onPress: () => Linking.openURL("tel:+201200157302") },
+  { icon: "whatsapp", key: "contactWhatsApp" as const, value: "+20 12 00157302", color: "#25D366", onPress: () => Linking.openURL("https://wa.me/201200157302") },
+  { icon: "email", key: "contactEmail" as const, value: "support@seagull.eg", color: "#3B82F6", onPress: () => Linking.openURL("mailto:support@seagull.eg") },
 ];
-
-const TOPICS = ["General Inquiry", "Order Issue", "Payment Problem", "Feedback", "Partnership", "Other"];
 
 export default function ContactScreen() {
   const { isDark } = useTheme();
@@ -26,6 +24,8 @@ export default function ContactScreen() {
   const { user } = useAuth();
 
   const { t } = useLanguage();
+  const TOPICS = [t.topicGeneralInquiry, t.topicOrderIssue, t.topicPaymentProblem, t.topicFeedback, t.topicPartnership, t.topicOther];
+  const CONTACT_CHANNELS = CONTACT_CHANNELS_CONFIG.map(ch => ({ ...ch, label: t[ch.key] }));
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -55,18 +55,16 @@ export default function ContactScreen() {
           <Text style={styles.headerTitle}>{t.contactUs}</Text>
           <View style={{ width: 40 }} />
         </View>
-        <Text style={styles.headerSub}>We usually reply within 2 hours</Text>
+        <Text style={styles.headerSub}>{t.contactHeaderSub}</Text>
       </LinearGradient>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         <View style={[styles.hoursCard, { backgroundColor: colors.gold + "15", borderColor: colors.gold + "40" }]}>
           <MaterialCommunityIcons name="clock-outline" size={18} color={colors.gold} />
-          <Text style={[styles.hoursText, { color: colors.textSecondary }]}>
-            Support hours: <Text style={{ color: colors.text, fontWeight: "600" }}>Sunday – Thursday, 10 AM – 10 PM</Text>
-          </Text>
+          <Text style={[styles.hoursText, { color: colors.textSecondary }]}>{t.supportHoursLabel}</Text>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>QUICK CONTACT</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.contactUs.toUpperCase()}</Text>
         <View style={styles.channelsRow}>
           {CONTACT_CHANNELS.map((ch) => (
             <TouchableOpacity
@@ -84,7 +82,7 @@ export default function ContactScreen() {
           ))}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SEND A MESSAGE</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.sendMessage.toUpperCase()}</Text>
         <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           {user && (
             <View style={[styles.userRow, { backgroundColor: colors.background, borderColor: colors.border }]}>

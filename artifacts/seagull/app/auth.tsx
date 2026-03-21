@@ -6,7 +6,6 @@ import {
   TextInput,
   Pressable,
   ActivityIndicator,
-  Alert,
   Platform,
   Image,
   KeyboardAvoidingView,
@@ -14,26 +13,30 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function AuthScreen() {
   const { colors } = useTheme();
   const { login } = useAuth();
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   const [phone, setPhone] = useState("+20");
   const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState<"phone" | "name">("phone");
+  const [error, setError] = useState("");
 
   const handleContinue = async () => {
+    setError("");
     const cleanPhone = phone.trim();
     if (!cleanPhone || cleanPhone.length < 8) {
-      Alert.alert("Invalid Phone", "Please enter a valid phone number.");
+      setError(t.invalidPhoneMsg);
       return;
     }
 
@@ -43,7 +46,7 @@ export default function AuthScreen() {
     }
 
     if (!name.trim()) {
-      Alert.alert("Name Required", "Please enter your name.");
+      setError(t.nameRequiredMsg);
       return;
     }
 
@@ -53,11 +56,17 @@ export default function AuthScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch {
-      Alert.alert("Error", "Failed to sign in. Please try again.");
+      setError(t.signInErrorMsg);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const benefits = [
+    { icon: "star" as const, text: t.benefitLoyalty },
+    { icon: "time" as const, text: t.benefitTrackOrders },
+    { icon: "heart" as const, text: t.benefitSaveFavorites },
+  ];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -68,10 +77,7 @@ export default function AuthScreen() {
           { paddingTop: Platform.OS === "web" ? 67 : insets.top + 20 },
         ]}
       >
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.closeBtn}
-        >
+        <Pressable onPress={() => router.back()} style={styles.closeBtn}>
           <Ionicons name="close" size={24} color="rgba(255,255,255,0.8)" />
         </Pressable>
 
@@ -82,7 +88,7 @@ export default function AuthScreen() {
             resizeMode="contain"
           />
           <Text style={styles.appName}>Sea Gull Restaurant</Text>
-          <Text style={styles.tagline}>Fresh Seafood, Delivered to You</Text>
+          <Text style={styles.tagline}>{t.freshSeafoodTagline}</Text>
         </View>
       </LinearGradient>
 
@@ -95,54 +101,58 @@ export default function AuthScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={[styles.formTitle, { color: colors.text }]}>
-            {step === "phone" ? "Enter your phone number" : "What's your name?"}
+            {step === "phone" ? t.enterPhoneTitle : t.enterNameTitle}
           </Text>
           <Text style={[styles.formSubtitle, { color: colors.textMuted }]}>
-            {step === "phone"
-              ? "We'll use this to find or create your account"
-              : "So we can personalize your experience"}
+            {step === "phone" ? t.phoneSubtitle : t.nameSubtitle}
           </Text>
 
           {step === "phone" ? (
-            <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: error ? "#EF4444" : colors.border }]}>
               <View style={styles.flagContainer}>
-                <Text style={styles.flag}>🇪🇬</Text>
+                <View style={styles.egBadge}>
+                  <Text style={styles.egBadgeText}>EG</Text>
+                </View>
               </View>
               <TextInput
                 style={[styles.input, { color: colors.text }]}
                 placeholder="+20 1XX XXX XXXX"
                 placeholderTextColor={colors.textMuted}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(v) => { setPhone(v); setError(""); }}
                 keyboardType="phone-pad"
                 autoFocus
               />
             </View>
           ) : (
-            <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: error ? "#EF4444" : colors.border }]}>
               <View style={styles.flagContainer}>
                 <Ionicons name="person-outline" size={20} color={colors.primary} />
               </View>
               <TextInput
                 style={[styles.input, { color: colors.text }]}
-                placeholder="Your full name"
+                placeholder={t.yourFullName}
                 placeholderTextColor={colors.textMuted}
                 value={name}
-                onChangeText={setName}
+                onChangeText={(v) => { setName(v); setError(""); }}
                 autoFocus
                 autoCapitalize="words"
               />
             </View>
           )}
 
+          {error !== "" && (
+            <View style={styles.errorRow}>
+              <Ionicons name="alert-circle" size={15} color="#EF4444" />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
+
           {step === "name" && (
-            <Pressable
-              onPress={() => setStep("phone")}
-              style={styles.backLink}
-            >
+            <Pressable onPress={() => { setStep("phone"); setError(""); }} style={styles.backLink}>
               <Ionicons name="arrow-back" size={16} color={colors.primary} />
               <Text style={[styles.backLinkText, { color: colors.primary }]}>
-                Change phone number
+                {t.changePhoneNumber}
               </Text>
             </Pressable>
           )}
@@ -159,7 +169,7 @@ export default function AuthScreen() {
               ) : (
                 <>
                   <Text style={styles.continueBtnText}>
-                    {step === "phone" ? "Continue" : "Sign In"}
+                    {step === "phone" ? t.continueBtn : t.signIn}
                   </Text>
                   <Ionicons name="arrow-forward" size={18} color="#fff" />
                 </>
@@ -168,21 +178,17 @@ export default function AuthScreen() {
           </Pressable>
 
           <Text style={[styles.terms, { color: colors.textMuted }]}>
-            By continuing, you agree to our{" "}
-            <Text style={{ color: colors.primary }}>Terms of Service</Text> and{" "}
-            <Text style={{ color: colors.primary }}>Privacy Policy</Text>
+            {t.termsAgreement}{" "}
+            <Text style={{ color: colors.primary }}>{t.termsOfServiceLink}</Text>
+            {" "}&{" "}
+            <Text style={{ color: colors.primary }}>{t.privacyPolicyLink}</Text>
           </Text>
 
-          {/* Benefits */}
           <View style={styles.benefits}>
-            {[
-              { icon: "star", text: "Earn loyalty points with every order" },
-              { icon: "time", text: "Track your orders in real time" },
-              { icon: "heart", text: "Save your favorite dishes" },
-            ].map(({ icon, text }) => (
-              <View key={text} style={styles.benefitRow}>
+            {benefits.map(({ icon, text }) => (
+              <View key={icon} style={styles.benefitRow}>
                 <View style={[styles.benefitIcon, { backgroundColor: `${colors.primary}18` }]}>
-                  <Ionicons name={icon as any} size={16} color={colors.primary} />
+                  <Ionicons name={icon} size={16} color={colors.primary} />
                 </View>
                 <Text style={[styles.benefitText, { color: colors.textSecondary }]}>
                   {text}
@@ -252,7 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1.5,
     paddingRight: 16,
-    marginBottom: 12,
+    marginBottom: 8,
     overflow: "hidden",
   },
   flagContainer: {
@@ -263,13 +269,38 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
     borderRightColor: "rgba(0,0,0,0.1)",
   },
-  flag: { fontSize: 24 },
+  egBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#CE1126",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  egBadgeText: {
+    color: "#fff",
+    fontSize: 11,
+    fontWeight: "800",
+  },
   input: {
     flex: 1,
     paddingLeft: 14,
     paddingVertical: 16,
     fontFamily: "Inter_400Regular",
     fontSize: 16,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 10,
+    paddingHorizontal: 4,
+  },
+  errorText: {
+    color: "#EF4444",
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
   },
   backLink: {
     flexDirection: "row",

@@ -35,11 +35,11 @@ export default function NotificationsScreen() {
   const { t } = useLanguage();
 
   const SETTINGS: Array<{ key: keyof NotifPrefs; title: string; desc: string; icon: string }> = [
-    { key: "orderUpdates", title: "Order Updates", desc: "Get notified when your order status changes", icon: "package-variant" },
-    { key: "riderLocation", title: "Rider Tracking", desc: "Real-time updates when your rider is on the way", icon: "bike" },
-    { key: "loyaltyRewards", title: "Loyalty Rewards", desc: "Earn points and unlock exclusive rewards", icon: "trophy" },
-    { key: "promotions", title: "Promotions & Offers", desc: "Exclusive deals, discounts and special offers", icon: "tag" },
-    { key: "newsletter", title: "Newsletter", desc: "Weekly menu updates and restaurant news", icon: "newspaper-variant" },
+    { key: "orderUpdates", title: t.notifOrderUpdates, desc: t.notifOrderUpdatesDesc, icon: "package-variant" },
+    { key: "riderLocation", title: t.notifRiderTracking, desc: t.notifRiderTrackingDesc, icon: "bike" },
+    { key: "loyaltyRewards", title: t.notifLoyaltyRewards, desc: t.notifLoyaltyRewardsDesc, icon: "trophy" },
+    { key: "promotions", title: t.notifPromotions, desc: t.notifPromotionsDesc, icon: "tag" },
+    { key: "newsletter", title: t.notifNewsletter, desc: t.notifNewsletterDesc, icon: "newspaper-variant" },
   ];
 
   const [loading, setLoading] = useState(true);

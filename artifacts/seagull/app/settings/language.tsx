@@ -10,11 +10,11 @@ import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage, LangCode } from "@/context/LanguageContext";
 
-const LANGUAGES: { code: LangCode; name: string; nativeName: string; flag: string; direction: "ltr" | "rtl" }[] = [
-  { code: "en", name: "English", nativeName: "English", flag: "🇬🇧", direction: "ltr" },
-  { code: "ar", name: "Arabic", nativeName: "العربية", flag: "🇪🇬", direction: "rtl" },
-  { code: "fr", name: "French", nativeName: "Français", flag: "🇫🇷", direction: "ltr" },
-  { code: "de", name: "German", nativeName: "Deutsch", flag: "🇩🇪", direction: "ltr" },
+const LANGUAGES: { code: LangCode; name: string; nativeName: string; badgeColor: string; direction: "ltr" | "rtl" }[] = [
+  { code: "en", name: "English", nativeName: "English", badgeColor: "#003087", direction: "ltr" },
+  { code: "ar", name: "Arabic", nativeName: "العربية", badgeColor: "#CE1126", direction: "rtl" },
+  { code: "fr", name: "French", nativeName: "Français", badgeColor: "#002395", direction: "ltr" },
+  { code: "de", name: "German", nativeName: "Deutsch", badgeColor: "#3B3B3B", direction: "ltr" },
 ];
 
 export default function LanguageScreen() {
@@ -60,7 +60,7 @@ export default function LanguageScreen() {
       {saving && (
         <View style={[styles.savingBar, { backgroundColor: colors.oceanBlue }]}>
           <ActivityIndicator size="small" color="#fff" />
-          <Text style={styles.savingText}>Applying language…</Text>
+          <Text style={styles.savingText}>{t.applyingLanguage}</Text>
         </View>
       )}
 
@@ -87,7 +87,9 @@ export default function LanguageScreen() {
               onPress={() => handleSelect(language.code)}
               activeOpacity={0.75}
             >
-              <Text style={styles.flag}>{language.flag}</Text>
+              <View style={[styles.langBadge, { backgroundColor: language.badgeColor }]}>
+                <Text style={styles.langBadgeText}>{language.code.toUpperCase()}</Text>
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.langName, { color: colors.text }]}>{language.name}</Text>
                 <Text style={[styles.langNative, { color: colors.textSecondary }]}>{language.nativeName}</Text>
@@ -111,7 +113,7 @@ export default function LanguageScreen() {
         <View style={[styles.noteCard, { backgroundColor: colors.gold + "10", borderColor: colors.gold + "30" }]}>
           <MaterialCommunityIcons name="information-outline" size={16} color={colors.gold} />
           <Text style={[styles.noteText, { color: colors.textSecondary }]}>
-            Arabic text direction (RTL) requires an app restart to take full effect.
+            {t.rtlRestartNote}
           </Text>
         </View>
       </ScrollView>
@@ -129,7 +131,8 @@ const styles = StyleSheet.create({
   infoCard: { flexDirection: "row", gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, alignItems: "flex-start" },
   infoText: { flex: 1, fontSize: 13, lineHeight: 18 },
   langCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 16, borderWidth: 1.5, padding: 16 },
-  flag: { fontSize: 32 },
+  langBadge: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  langBadgeText: { color: "#fff", fontSize: 13, fontWeight: "800", letterSpacing: 0.5 },
   langName: { fontSize: 16, fontWeight: "700" },
   langNative: { fontSize: 13, marginTop: 2 },
   langRight: { flexDirection: "row", alignItems: "center", gap: 8 },

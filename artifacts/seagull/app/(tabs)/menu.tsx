@@ -24,13 +24,16 @@ import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
 
-const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "featured", label: "Featured" },
-  { key: "bestSeller", label: "Best Sellers" },
-  { key: "vegetarian", label: "Vegetarian" },
-  { key: "healthy", label: "Healthy" },
-];
+function useFilters() {
+  const { t } = useLanguage();
+  return [
+    { key: "all", label: t.all },
+    { key: "featured", label: t.featured },
+    { key: "bestSeller", label: t.bestSellers },
+    { key: "vegetarian", label: t.filterVegetarian },
+    { key: "healthy", label: t.filterHealthy },
+  ];
+}
 
 interface ProductRowItemProps {
   product: any;
@@ -131,6 +134,7 @@ export default function MenuScreen() {
   const [selectedCategory, setSelectedCategory] = useState<number | null>(
     params.categoryId ? parseInt(params.categoryId) : null
   );
+  const FILTERS = useFilters();
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchText, setSearchText] = useState("");
 
