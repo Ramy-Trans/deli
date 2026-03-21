@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -7,8 +7,8 @@ import {
   ScrollView,
   Platform,
   Switch,
-  Alert,
 } from "react-native";
+import ConfirmModal from "@/components/ConfirmModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -69,48 +69,54 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
+  const [confirmModal, setConfirmModal] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  }>({ visible: false, title: "", message: "", confirmLabel: "", onConfirm: () => {} });
+
+  const hideConfirm = () => setConfirmModal((p) => ({ ...p, visible: false }));
+
   const handleLogout = () => {
-    Alert.alert(t.signOut, "Are you sure you want to sign out?", [
-      { text: t.cancel, style: "cancel" },
-      {
-        text: t.signOut,
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          clearCart();
-          clearFavorites();
-          router.replace("/auth");
-        },
+    setConfirmModal({
+      visible: true,
+      title: t.signOut,
+      message: t.areYouSureSignOut,
+      confirmLabel: t.signOut,
+      onConfirm: async () => {
+        hideConfirm();
+        await logout();
+        clearCart();
+        clearFavorites();
+        router.replace("/auth");
       },
-    ]);
+    });
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(t.deleteAccountTitle, t.deleteAccountMsg, [
-      { text: t.cancel, style: "cancel" },
-      {
-        text: t.deleteAccountConfirm,
-        style: "destructive",
-        onPress: async () => {
-          try {
-            const res = await fetch(`${API_URL}/api/users/me`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            if (res.ok) {
-              await logout();
-              clearCart();
-              clearFavorites();
-              router.replace("/auth");
-            } else {
-              Alert.alert("Error", "Failed to delete account. Please try again.");
-            }
-          } catch {
-            Alert.alert("Error", "Something went wrong. Please try again.");
+    setConfirmModal({
+      visible: true,
+      title: t.deleteAccountTitle,
+      message: t.deleteAccountMsg,
+      confirmLabel: t.deleteAccountConfirm,
+      onConfirm: async () => {
+        hideConfirm();
+        try {
+          const res = await fetch(`${API_URL}/api/users/me`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            await logout();
+            clearCart();
+            clearFavorites();
+            router.replace("/auth");
           }
-        },
+        } catch {}
       },
-    ]);
+    });
   };
 
   return (
@@ -152,7 +158,7 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/auth")}
                 style={styles.signInBtn}
               >
-                <Text style={styles.signInBtnText}>Sign In / Register</Text>
+                <Text style={styles.signInBtnText}>{t.signInRegister}</Text>
               </Pressable>
             </View>
           )}
@@ -164,11 +170,11 @@ export default function ProfileScreen() {
                 <Ionicons name="star" size={18} color="#D4AF37" />
                 <View>
                   <Text style={styles.loyaltyPoints}>{user.loyaltyPoints}</Text>
-                  <Text style={styles.loyaltyLabel}>Loyalty Points</Text>
+                  <Text style={styles.loyaltyLabel}>{t.loyaltyPoints}</Text>
                 </View>
               </View>
               <Text style={styles.loyaltyValue}>
-                Worth EGP {((user.loyaltyPoints || 0) * 0.1).toFixed(0)}
+                {t.worth} {((user.loyaltyPoints || 0) * 0.1).toFixed(0)}
               </Text>
             </View>
           )}
@@ -178,26 +184,26 @@ export default function ProfileScreen() {
         {isAuthenticated && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-              ACCOUNT
+              {t.account}
             </Text>
             <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
               <MenuItem
                 icon={<Ionicons name="person" size={18} color={colors.primary} />}
-                label="Personal Information"
+                label={t.personalInformation}
                 onPress={() => router.push("/settings/profile")}
                 color={colors.primary}
               />
               <View style={[styles.separator, { backgroundColor: colors.border }]} />
               <MenuItem
                 icon={<Ionicons name="location" size={18} color={colors.accent} />}
-                label="Saved Addresses"
+                label={t.savedAddresses}
                 onPress={() => router.push("/settings/addresses")}
                 color={colors.accent}
               />
               <View style={[styles.separator, { backgroundColor: colors.border }]} />
               <MenuItem
                 icon={<MaterialCommunityIcons name="heart" size={18} color="#E8604C" />}
-                label="Favorites"
+                label={t.favorites}
                 onPress={() => router.push("/settings/favorites")}
                 color="#E8604C"
               />
@@ -208,26 +214,26 @@ export default function ProfileScreen() {
         {/* Orders Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-            ORDERS
+            {t.orders.toUpperCase()}
           </Text>
           <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
             <MenuItem
               icon={<Ionicons name="receipt" size={18} color={colors.primary} />}
-              label="Order History"
+              label={t.orderHistory}
               onPress={() => router.push("/(tabs)/orders")}
               color={colors.primary}
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="card" size={18} color="#27AE60" />}
-              label="Payment Methods"
+              label={t.paymentMethods}
               onPress={() => router.push("/settings/payment-methods")}
               color="#27AE60"
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<MaterialCommunityIcons name="ticket-percent" size={18} color="#D4AF37" />}
-              label="Promo Codes"
+              label={t.promoCodes}
               onPress={() => router.push("/settings/promo-codes")}
               color="#D4AF37"
             />
@@ -237,12 +243,12 @@ export default function ProfileScreen() {
         {/* Preferences Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-            PREFERENCES
+            {t.preferences}
           </Text>
           <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
             <MenuItem
               icon={<Ionicons name={isDark ? "moon" : "sunny"} size={18} color="#D4AF37" />}
-              label="Dark Mode"
+              label={t.darkMode}
               color="#D4AF37"
               rightElement={
                 <Switch
@@ -264,7 +270,7 @@ export default function ProfileScreen() {
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="notifications" size={18} color={colors.accent} />}
-              label="Notifications"
+              label={t.notifications}
               onPress={() => router.push("/settings/notifications")}
               color={colors.accent}
             />
@@ -274,26 +280,26 @@ export default function ProfileScreen() {
         {/* Support Section */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-            SUPPORT
+            {t.support}
           </Text>
           <View style={[styles.menuGroup, { backgroundColor: colors.surface }]}>
             <MenuItem
               icon={<Ionicons name="help-circle" size={18} color={colors.primary} />}
-              label="Help Center"
+              label={t.helpCenter}
               onPress={() => router.push("/settings/help")}
               color={colors.primary}
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="chatbubble" size={18} color="#27AE60" />}
-              label="Contact Us"
+              label={t.contactUs}
               onPress={() => router.push("/settings/contact")}
               color="#27AE60"
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="information-circle" size={18} color={colors.textMuted} />}
-              label="About Sea Gull"
+              label={t.aboutSeaGull}
               onPress={() => router.push("/settings/about")}
               color={colors.textMuted}
             />
@@ -330,6 +336,18 @@ export default function ProfileScreen() {
           {t.version}
         </Text>
       </ScrollView>
+
+      <ConfirmModal
+        visible={confirmModal.visible}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmLabel={confirmModal.confirmLabel}
+        cancelLabel={t.cancel}
+        onConfirm={confirmModal.onConfirm}
+        onCancel={hideConfirm}
+        destructive
+        colors={colors}
+      />
     </View>
   );
 }

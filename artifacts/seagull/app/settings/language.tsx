@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -39,12 +39,7 @@ export default function LanguageScreen() {
           body: JSON.stringify({ preferredLanguage: code }),
         });
       }
-      const selectedLang = LANGUAGES.find(l => l.code === code);
-      Alert.alert(
-        t.languageUpdated,
-        code === "ar" ? t.restartRequired : `Language changed to ${selectedLang?.name}.`,
-        [{ text: "OK" }]
-      );
+      // language applied; UI auto-refreshes via context
     } catch {}
     setSaving(false);
   };

@@ -7,7 +7,6 @@ import {
   ScrollView,
   Switch,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -15,8 +14,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 interface NotifPrefs {
   orderUpdates: boolean;
@@ -26,22 +27,24 @@ interface NotifPrefs {
   newsletter: boolean;
 }
 
-const SETTINGS: Array<{ key: keyof NotifPrefs; title: string; desc: string; icon: string }> = [
-  { key: "orderUpdates", title: "Order Updates", desc: "Get notified when your order status changes", icon: "package-variant" },
-  { key: "riderLocation", title: "Rider Tracking", desc: "Real-time updates when your rider is on the way", icon: "bike" },
-  { key: "loyaltyRewards", title: "Loyalty Rewards", desc: "Earn points and unlock exclusive rewards", icon: "trophy" },
-  { key: "promotions", title: "Promotions & Offers", desc: "Exclusive deals, discounts and special offers", icon: "tag" },
-  { key: "newsletter", title: "Newsletter", desc: "Weekly menu updates and restaurant news", icon: "newspaper-variant" },
-];
-
 export default function NotificationsScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const { token } = useAuth();
   const router = useRouter();
+  const { t } = useLanguage();
+
+  const SETTINGS: Array<{ key: keyof NotifPrefs; title: string; desc: string; icon: string }> = [
+    { key: "orderUpdates", title: "Order Updates", desc: "Get notified when your order status changes", icon: "package-variant" },
+    { key: "riderLocation", title: "Rider Tracking", desc: "Real-time updates when your rider is on the way", icon: "bike" },
+    { key: "loyaltyRewards", title: "Loyalty Rewards", desc: "Earn points and unlock exclusive rewards", icon: "trophy" },
+    { key: "promotions", title: "Promotions & Offers", desc: "Exclusive deals, discounts and special offers", icon: "tag" },
+    { key: "newsletter", title: "Newsletter", desc: "Weekly menu updates and restaurant news", icon: "newspaper-variant" },
+  ];
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showTurnOffConfirm, setShowTurnOffConfirm] = useState(false);
   const [prefs, setPrefs] = useState<NotifPrefs>({
     orderUpdates: true,
     promotions: true,
@@ -53,7 +56,6 @@ export default function NotificationsScreen() {
   useEffect(() => {
     (async () => {
       try {
-        
         const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -78,7 +80,6 @@ export default function NotificationsScreen() {
     setPrefs(updated);
     setSaving(true);
     try {
-      
       await fetch(`${API_URL}/api/users/me`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -86,6 +87,11 @@ export default function NotificationsScreen() {
       });
     } catch {}
     setSaving(false);
+  };
+
+  const doTurnOffAll = () => {
+    setShowTurnOffConfirm(false);
+    setPrefs({ orderUpdates: false, promotions: false, loyaltyRewards: false, riderLocation: false, newsletter: false });
   };
 
   if (loading) {
@@ -101,12 +107,24 @@ export default function NotificationsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
 
+      <ConfirmModal
+        visible={showTurnOffConfirm}
+        title={t.turnOffAll}
+        message={t.turnOffAllMsg}
+        confirmLabel={t.turnOff}
+        cancelLabel={t.cancel}
+        onConfirm={doTurnOffAll}
+        onCancel={() => setShowTurnOffConfirm(false)}
+        destructive
+        colors={colors}
+      />
+
       <LinearGradient colors={[colors.navyDeep, colors.oceanBlue]} style={styles.header}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Notifications</Text>
+          <Text style={styles.headerTitle}>{t.notifications}</Text>
           <View style={{ width: 40 }} />
         </View>
       </LinearGradient>
@@ -119,7 +137,7 @@ export default function NotificationsScreen() {
           </Text>
         </View>
 
-        <View style={[styles.section, { backgroundColor: colors.cardBackground }]}>
+        <View style={[styles.section, { backgroundColor: colors.surface }]}>
           {SETTINGS.map((item, i) => (
             <View
               key={item.key}
@@ -145,16 +163,10 @@ export default function NotificationsScreen() {
 
         <TouchableOpacity
           style={[styles.allOffBtn, { borderColor: colors.border }]}
-          onPress={() => {
-            const allOff: NotifPrefs = { orderUpdates: false, promotions: false, loyaltyRewards: false, riderLocation: false, newsletter: false };
-            Alert.alert("Turn off all?", "This will disable all notifications", [
-              { text: "Cancel", style: "cancel" },
-              { text: "Turn Off", style: "destructive", onPress: () => setPrefs(allOff) },
-            ]);
-          }}
+          onPress={() => setShowTurnOffConfirm(true)}
         >
           <MaterialCommunityIcons name="bell-off-outline" size={18} color={colors.textSecondary} />
-          <Text style={[styles.allOffText, { color: colors.textSecondary }]}>Turn off all notifications</Text>
+          <Text style={[styles.allOffText, { color: colors.textSecondary }]}>{t.turnOffAll}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

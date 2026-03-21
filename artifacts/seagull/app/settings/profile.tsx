@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -17,6 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -25,12 +25,14 @@ export default function ProfileSettingsScreen() {
   const colors = Colors[isDark ? "dark" : "light"];
   const { token, user: authUser, isLoading: authLoading, updateUser } = useAuth();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (authLoading) return;
@@ -71,9 +73,10 @@ export default function ProfileSettingsScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert("Error", "Name is required");
+      setSaveError(t.errorMsg);
       return;
     }
+    setSaveError("");
     setSaving(true);
     try {
       const res = await fetch(`${API_BASE}/api/users/me`, {
@@ -83,13 +86,13 @@ export default function ProfileSettingsScreen() {
       });
       if (res.ok) {
         updateUser({ name: name.trim(), email: email.trim() || undefined });
-        Alert.alert("Success", "Profile updated successfully", [{ text: "OK", onPress: () => router.back() }]);
+        router.back();
       } else {
         const err = await res.json();
-        Alert.alert("Error", err.error ?? "Failed to update profile");
+        setSaveError(err.error ?? t.errorMsg);
       }
     } catch {
-      Alert.alert("Error", "Network error. Please try again.");
+      setSaveError(t.errorMsg);
     }
     setSaving(false);
   };
@@ -115,7 +118,7 @@ export default function ProfileSettingsScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Edit Profile</Text>
+          <Text style={styles.headerTitle}>{t.personalInformation}</Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -133,16 +136,16 @@ export default function ProfileSettingsScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.section, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PERSONAL INFORMATION</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.personalInformation.toUpperCase()}</Text>
 
           <View style={styles.field}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Full Name</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t.fullName}</Text>
             <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC" }]}>
               <MaterialCommunityIcons name="account-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
               <TextInput
                 value={name}
-                onChangeText={setName}
-                placeholder="Enter your name"
+                onChangeText={(v) => { setName(v); setSaveError(""); }}
+                placeholder={t.enterYourName}
                 placeholderTextColor={colors.textSecondary}
                 style={[styles.input, { color: colors.text }]}
                 autoCapitalize="words"
@@ -151,13 +154,13 @@ export default function ProfileSettingsScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Email Address</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t.emailAddress}</Text>
             <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC" }]}>
               <MaterialCommunityIcons name="email-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
               <TextInput
                 value={email}
                 onChangeText={setEmail}
-                placeholder="Enter your email"
+                placeholder={t.enterYourEmail}
                 placeholderTextColor={colors.textSecondary}
                 style={[styles.input, { color: colors.text }]}
                 keyboardType="email-address"
@@ -167,7 +170,7 @@ export default function ProfileSettingsScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Phone Number</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t.phoneNumber}</Text>
             <View style={[styles.inputRow, { borderColor: colors.border, backgroundColor: isDark ? colors.navyDeep + "40" : "#F8FAFC", opacity: 0.7 }]}>
               <MaterialCommunityIcons name="phone-outline" size={20} color={colors.textSecondary} style={styles.inputIcon} />
               <TextInput
@@ -183,6 +186,9 @@ export default function ProfileSettingsScreen() {
           </View>
         </View>
 
+        {saveError ? (
+          <Text style={{ color: "#EF4444", fontSize: 13, textAlign: "center", marginHorizontal: 16 }}>{saveError}</Text>
+        ) : null}
         <TouchableOpacity
           style={[styles.saveBtn, { backgroundColor: colors.gold, opacity: saving ? 0.7 : 1 }]}
           onPress={handleSave}
@@ -193,7 +199,7 @@ export default function ProfileSettingsScreen() {
           ) : (
             <>
               <MaterialCommunityIcons name="check" size={20} color={colors.navyDeep} />
-              <Text style={[styles.saveBtnText, { color: colors.navyDeep }]}>Save Changes</Text>
+              <Text style={[styles.saveBtnText, { color: colors.navyDeep }]}>{t.saveChanges}</Text>
             </>
           )}
         </TouchableOpacity>

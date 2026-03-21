@@ -9,6 +9,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCart } from "@/context/CartContext";
 import { useTheme } from "@/context/ThemeContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 function CartBadge() {
   const { totalItems } = useCart();
@@ -18,27 +19,28 @@ function CartBadge() {
 
 function NativeTabLayout() {
   const { totalItems } = useCart();
+  const { t } = useLanguage();
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
         <Icon sf={{ default: "house", selected: "house.fill" }} />
-        <Label>Home</Label>
+        <Label>{t.home}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="menu">
         <Icon sf={{ default: "fork.knife", selected: "fork.knife" }} />
-        <Label>Menu</Label>
+        <Label>{t.menu}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="cart">
         <Icon sf={{ default: "cart", selected: "cart.fill" }} />
-        <Label>Cart</Label>
+        <Label>{t.cart}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="orders">
         <Icon sf={{ default: "clock", selected: "clock.fill" }} />
-        <Label>Orders</Label>
+        <Label>{t.orders}</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person", selected: "person.fill" }} />
-        <Label>Profile</Label>
+        <Label>{t.profile}</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -46,6 +48,7 @@ function NativeTabLayout() {
 
 function ClassicTabLayout() {
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const safeAreaInsets = useSafeAreaInsets();
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
@@ -88,7 +91,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: t.home,
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="house" tintColor={color} size={24} />
@@ -100,7 +103,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="menu"
         options={{
-          title: "Menu",
+          title: t.menu,
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="fork.knife" tintColor={color} size={24} />
@@ -112,7 +115,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="cart"
         options={{
-          title: "Cart",
+          title: t.cart,
           tabBarIcon: ({ color, focused }) =>
             isIOS ? (
               <SymbolView
@@ -132,7 +135,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="orders"
         options={{
-          title: "Orders",
+          title: t.orders,
           tabBarIcon: ({ color, focused }) =>
             isIOS ? (
               <SymbolView
@@ -152,7 +155,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: t.profile,
           tabBarIcon: ({ color, focused }) =>
             isIOS ? (
               <SymbolView

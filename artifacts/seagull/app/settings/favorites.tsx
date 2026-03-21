@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Alert,
+  ActivityIndicator, RefreshControl,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -11,6 +11,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -20,6 +21,7 @@ export default function FavoritesScreen() {
   const router = useRouter();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { addItem } = useCart();
+  const { t } = useLanguage();
 
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,6 @@ export default function FavoritesScreen() {
       quantity: 1,
       addOns: [],
     });
-    Alert.alert("Added!", `${product.name} added to cart`);
   };
 
   if (loading) return (
@@ -67,7 +68,7 @@ export default function FavoritesScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Favorites</Text>
+          <Text style={styles.headerTitle}>{t.myFavorites}</Text>
           {favorites.length > 0 && (
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{favorites.length}</Text>
@@ -79,13 +80,13 @@ export default function FavoritesScreen() {
       {products.length === 0 ? (
         <View style={styles.empty}>
           <MaterialCommunityIcons name="heart-off-outline" size={72} color={colors.textSecondary} />
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>No favorites yet</Text>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>{t.noFavorites}</Text>
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
             Tap the ❤️ on any dish to save it here for quick access
           </Text>
           <TouchableOpacity style={[styles.browseBtn, { backgroundColor: colors.oceanBlue }]} onPress={() => router.push("/(tabs)/menu")}>
             <MaterialCommunityIcons name="silverware-fork-knife" size={18} color="#fff" />
-            <Text style={styles.browseBtnText}>Browse Menu</Text>
+            <Text style={styles.browseBtnText}>{t.browseMenu}</Text>
           </TouchableOpacity>
         </View>
       ) : (

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Animated,
-  Alert,
   RefreshControl,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
@@ -15,32 +14,24 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 import TrackingMap from "@/components/TrackingMap";
 import { LinearGradient } from "expo-linear-gradient";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
-const STATUS_CONFIG: Record<string, { label: string; icon: string; color: string; desc: string }> = {
-  payment_pending: { label: "Payment Pending", icon: "credit-card-clock", color: "#F59E0B", desc: "Waiting for payment confirmation" },
-  accepted: { label: "Order Accepted", icon: "check-circle", color: "#3B82F6", desc: "Restaurant has accepted your order" },
-  preparing: { label: "Being Prepared", icon: "chef-hat", color: "#8B5CF6", desc: "The kitchen is working on your order" },
-  ready: { label: "Ready for Pickup", icon: "bag-checked", color: "#06B6D4", desc: "Your order is ready and waiting for pickup" },
-  on_the_way: { label: "On The Way", icon: "bike", color: "#D4AF37", desc: "Your rider is heading to you" },
-  near_customer: { label: "Almost There!", icon: "map-marker-radius", color: "#F97316", desc: "Your rider is very close" },
-  delivered: { label: "Delivered!", icon: "check-decagram", color: "#22C55E", desc: "Your order has been delivered. Enjoy!" },
-  cancelled: { label: "Cancelled", icon: "close-circle", color: "#EF4444", desc: "This order was cancelled" },
-};
-
 const STEP_STATUSES = ["accepted", "preparing", "ready", "on_the_way", "delivered"];
 
-function StatusStep({ status, current, isLast, colors }: {
-  status: string; current: string; isLast: boolean; colors: (typeof Colors)["light"];
+function StatusStep({ statusKey, current, isLast, colors, cfg }: {
+  statusKey: string; current: string; isLast: boolean;
+  colors: (typeof Colors)["light"];
+  cfg: { label: string; icon: string; color: string; desc: string };
 }) {
-  const cfg = STATUS_CONFIG[status];
   const currentIdx = STEP_STATUSES.indexOf(current === "near_customer" ? "on_the_way" : current);
-  const stepIdx = STEP_STATUSES.indexOf(status);
+  const stepIdx = STEP_STATUSES.indexOf(statusKey);
   const isDone = stepIdx <= currentIdx;
-  const isCurrent = STEP_STATUSES[currentIdx] === status || (current === "near_customer" && status === "on_the_way");
+  const isCurrent = STEP_STATUSES[currentIdx] === statusKey || (current === "near_customer" && statusKey === "on_the_way");
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -60,7 +51,7 @@ function StatusStep({ status, current, isLast, colors }: {
     <View style={sStyles.row}>
       <View style={sStyles.iconCol}>
         <Animated.View style={[sStyles.circle, {
-          backgroundColor: isDone ? cfg.color : colors.cardBackground,
+          backgroundColor: isDone ? cfg.color : colors.surface,
           borderColor: isDone ? cfg.color : colors.border,
           transform: isCurrent ? [{ scale: pulseAnim }] : [],
         }]}>
@@ -94,6 +85,18 @@ export default function OrderDetailScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const { getAuthToken } = useAuth();
+  const { t } = useLanguage();
+
+  const STATUS_CONFIG: Record<string, { label: string; icon: string; color: string; desc: string }> = {
+    payment_pending: { label: t.statusPaymentPendingLabel, icon: "credit-card-clock", color: "#F59E0B", desc: t.statusPaymentPendingDesc },
+    accepted:        { label: t.statusOrderAcceptedLabel,  icon: "check-circle",       color: "#3B82F6", desc: t.statusOrderAcceptedDesc },
+    preparing:       { label: t.statusBeingPreparedLabel,  icon: "chef-hat",           color: "#8B5CF6", desc: t.statusBeingPreparedDesc },
+    ready:           { label: t.statusReadyForPickupLabel,  icon: "bag-checked",        color: "#06B6D4", desc: t.statusReadyForPickupDesc },
+    on_the_way:      { label: t.statusOnTheWayLabel,       icon: "bike",               color: "#D4AF37", desc: t.statusOnTheWayDesc },
+    near_customer:   { label: t.statusAlmostThereLabel,    icon: "map-marker-radius",  color: "#F97316", desc: t.statusAlmostThereDesc },
+    delivered:       { label: t.statusDeliveredLabel,      icon: "check-decagram",     color: "#22C55E", desc: t.statusDeliveredDesc },
+    cancelled:       { label: t.statusCancelledLabel,      icon: "close-circle",       color: "#EF4444", desc: t.statusCancelledDesc },
+  };
 
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -101,6 +104,7 @@ export default function OrderDetailScreen() {
   const [currentStatus, setCurrentStatus] = useState<string>("");
   const [eta, setEta] = useState<number | undefined>(undefined);
   const [driverLocation, setDriverLocation] = useState<any>(null);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -165,23 +169,17 @@ export default function OrderDetailScreen() {
     } catch {}
   };
 
-  const handleCancel = () => {
-    Alert.alert("Cancel Order", "Are you sure you want to cancel this order?", [
-      { text: "No", style: "cancel" },
-      {
-        text: "Yes, Cancel", style: "destructive", onPress: async () => {
-          try {
-            const token = await getAuthToken();
-            await fetch(`${API_URL}/api/orders/${id}/cancel`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ reason: "Cancelled by customer" }),
-            });
-            fetchOrder(true);
-          } catch {}
-        },
-      },
-    ]);
+  const doCancel = async () => {
+    setShowCancelConfirm(false);
+    try {
+      const token = await getAuthToken();
+      await fetch(`${API_URL}/api/orders/${id}/cancel`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "Cancelled by customer" }),
+      });
+      fetchOrder(true);
+    } catch {}
   };
 
   if (loading) {
@@ -197,7 +195,7 @@ export default function OrderDetailScreen() {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Text style={{ color: colors.text }}>Order not found</Text>
+        <Text style={{ color: colors.text }}>{t.orderNotFound}</Text>
       </View>
     );
   }
@@ -213,6 +211,18 @@ export default function OrderDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
+
+      <ConfirmModal
+        visible={showCancelConfirm}
+        title={t.cancelOrder}
+        message={t.cancelOrderConfirm}
+        confirmLabel={t.yesCancelOrder}
+        cancelLabel={t.cancel}
+        onConfirm={doCancel}
+        onCancel={() => setShowCancelConfirm(false)}
+        destructive
+        colors={colors}
+      />
 
       <LinearGradient colors={[colors.navyDeep, colors.oceanBlue]} style={styles.header}>
         <View style={styles.headerTop}>
@@ -254,8 +264,8 @@ export default function OrderDetailScreen() {
         )}
 
         {order.rider && isActive && (
-          <View style={[styles.card, { backgroundColor: colors.cardBackground, marginTop: isDelivery ? 0 : 16 }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Your Rider</Text>
+          <View style={[styles.card, { backgroundColor: colors.surface, marginTop: isDelivery ? 0 : 16 }]}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t.yourRider}</Text>
             <View style={styles.riderRow}>
               <View style={[styles.riderAvatar, { backgroundColor: colors.oceanBlue + "20" }]}>
                 <MaterialCommunityIcons name="account" size={28} color={colors.oceanBlue} />
@@ -279,17 +289,24 @@ export default function OrderDetailScreen() {
           </View>
         )}
 
-        <View style={[styles.card, { backgroundColor: colors.cardBackground, marginTop: isDelivery && isActive ? 0 : 16 }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Order Progress</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, marginTop: isDelivery && isActive ? 0 : 16 }]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t.orderProgress}</Text>
           <View style={{ marginTop: 8 }}>
             {STEP_STATUSES.map((s, i) => (
-              <StatusStep key={s} status={s} current={currentStatus} isLast={i === STEP_STATUSES.length - 1} colors={colors} />
+              <StatusStep
+                key={s}
+                statusKey={s}
+                current={currentStatus}
+                isLast={i === STEP_STATUSES.length - 1}
+                colors={colors}
+                cfg={STATUS_CONFIG[s] ?? STATUS_CONFIG.accepted}
+              />
             ))}
           </View>
         </View>
 
-        <View style={[styles.card, { backgroundColor: colors.cardBackground }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Items Ordered</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t.itemsOrdered}</Text>
           {(order.items ?? []).map((item: any, i: number) => (
             <View key={i} style={[styles.itemRow, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, marginTop: 12 }]}>
               <View style={[styles.qtyBadge, { backgroundColor: colors.oceanBlue }]}>
@@ -309,39 +326,43 @@ export default function OrderDetailScreen() {
           ))}
         </View>
 
-        <View style={[styles.card, { backgroundColor: colors.cardBackground }]}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Order Summary</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t.orderSummary}</Text>
           {[
-            { key: "Subtotal", val: `EGP ${parseFloat(order.subtotal).toFixed(0)}`, color: colors.text },
-            parseFloat(order.deliveryFee ?? "0") > 0 && { key: "Delivery Fee", val: `EGP ${parseFloat(order.deliveryFee).toFixed(0)}`, color: colors.text },
-            parseFloat(order.tip ?? "0") > 0 && { key: "Tip", val: `EGP ${parseFloat(order.tip).toFixed(0)}`, color: colors.text },
-            parseFloat(order.discount ?? "0") > 0 && { key: "Discount", val: `-EGP ${parseFloat(order.discount).toFixed(0)}`, color: "#22C55E" },
+            { key: t.subtotal, val: `EGP ${parseFloat(order.subtotal).toFixed(0)}`, isDiscount: false },
+            parseFloat(order.deliveryFee ?? "0") > 0 && { key: t.deliveryFee, val: `EGP ${parseFloat(order.deliveryFee).toFixed(0)}`, isDiscount: false },
+            parseFloat(order.tip ?? "0") > 0 && { key: t.tip, val: `EGP ${parseFloat(order.tip).toFixed(0)}`, isDiscount: false },
+            parseFloat(order.discount ?? "0") > 0 && { key: t.discount, val: `-EGP ${parseFloat(order.discount).toFixed(0)}`, isDiscount: true },
           ].filter(Boolean).map((row: any) => (
             <View key={row.key} style={styles.summaryRow}>
-              <Text style={[styles.summaryKey, { color: row.color === "#22C55E" ? "#22C55E" : colors.textSecondary }]}>{row.key}</Text>
-              <Text style={[styles.summaryVal, { color: row.color }]}>{row.val}</Text>
+              <Text style={[styles.summaryKey, { color: row.isDiscount ? "#22C55E" : colors.textSecondary }]}>{row.key}</Text>
+              <Text style={[styles.summaryVal, { color: row.isDiscount ? "#22C55E" : colors.text }]}>{row.val}</Text>
             </View>
           ))}
           <View style={[styles.summaryRow, styles.totalRow, { borderTopColor: colors.border }]}>
-            <Text style={[styles.totalKey, { color: colors.text }]}>Total</Text>
+            <Text style={[styles.totalKey, { color: colors.text }]}>{t.total}</Text>
             <Text style={[styles.totalVal, { color: colors.gold }]}>EGP {parseFloat(order.total).toFixed(0)}</Text>
           </View>
         </View>
 
         {order.deliveryAddress && (
-          <View style={[styles.card, { backgroundColor: colors.cardBackground }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Delivery Address</Text>
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t.deliveryAddress}</Text>
             <View style={styles.addressRow}>
               <MaterialCommunityIcons name="map-marker" size={20} color={colors.oceanBlue} />
               <Text style={[styles.addressText, { color: colors.textSecondary }]}>{order.deliveryAddress}</Text>
             </View>
-            {order.deliveryNotes && <Text style={[styles.notesText, { color: colors.textSecondary }]}>Note: {order.deliveryNotes}</Text>}
+            {order.deliveryNotes && (
+              <Text style={[styles.notesText, { color: colors.textSecondary }]}>
+                {t.noteLabel} {order.deliveryNotes}
+              </Text>
+            )}
           </View>
         )}
 
         {order.branch && (
-          <View style={[styles.card, { backgroundColor: colors.cardBackground }]}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Branch</Text>
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t.branch}</Text>
             <View style={styles.addressRow}>
               <MaterialCommunityIcons name="storefront" size={20} color={colors.oceanBlue} />
               <View>
@@ -353,9 +374,9 @@ export default function OrderDetailScreen() {
         )}
 
         {canCancel && (
-          <TouchableOpacity style={[styles.cancelBtn, { borderColor: "#EF4444" }]} onPress={handleCancel}>
+          <TouchableOpacity style={[styles.cancelBtn, { borderColor: "#EF4444" }]} onPress={() => setShowCancelConfirm(true)}>
             <MaterialCommunityIcons name="close-circle-outline" size={20} color="#EF4444" />
-            <Text style={styles.cancelText}>Cancel Order</Text>
+            <Text style={styles.cancelText}>{t.cancelOrder}</Text>
           </TouchableOpacity>
         )}
 
@@ -363,11 +384,11 @@ export default function OrderDetailScreen() {
           <View style={styles.actionsRow}>
             <TouchableOpacity style={[styles.actionBtn, { backgroundColor: colors.oceanBlue }]} onPress={() => router.push("/(tabs)/menu")}>
               <MaterialCommunityIcons name="refresh" size={18} color="#fff" />
-              <Text style={styles.actionText}>Reorder</Text>
+              <Text style={styles.actionText}>{t.reorder}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.actionBtn, { backgroundColor: colors.gold }]} onPress={() => {}}>
               <MaterialCommunityIcons name="star-outline" size={18} color={colors.navyDeep} />
-              <Text style={[styles.actionText, { color: colors.navyDeep }]}>Rate</Text>
+              <Text style={[styles.actionText, { color: colors.navyDeep }]}>{t.rate}</Text>
             </TouchableOpacity>
           </View>
         )}

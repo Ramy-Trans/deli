@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Linking,
+  TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Linking,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -9,6 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const CONTACT_CHANNELS = [
   { icon: "phone", label: "Call Us", value: "+20 12 00157302", color: "#22C55E", onPress: () => Linking.openURL("tel:+201200157302") },
@@ -24,22 +25,23 @@ export default function ContactScreen() {
   const router = useRouter();
   const { user } = useAuth();
 
+  const { t } = useLanguage();
   const [topic, setTopic] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [sent, setSent] = useState(false);
 
   const handleSend = async () => {
-    if (!topic) { Alert.alert("Select Topic", "Please select a topic for your message"); return; }
-    if (!message.trim() || message.trim().length < 20) { Alert.alert("Message Too Short", "Please describe your issue in at least 20 characters"); return; }
+    if (!topic) { setFormError(t.selectTopicError); return; }
+    if (!message.trim() || message.trim().length < 20) { setFormError(t.messageTooShort); return; }
+    setFormError("");
     setSending(true);
     await new Promise((r) => setTimeout(r, 1500));
     setSending(false);
-    Alert.alert(
-      "Message Sent! ✉️",
-      "Thank you for reaching out. Our support team will respond within 2–4 hours.",
-      [{ text: "OK", onPress: () => router.back() }]
-    );
+    setSent(true);
     setMessage(""); setTopic("");
+    setTimeout(() => { setSent(false); router.back(); }, 2000);
   };
 
   return (
@@ -50,7 +52,7 @@ export default function ContactScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Contact Us</Text>
+          <Text style={styles.headerTitle}>{t.contactUs}</Text>
           <View style={{ width: 40 }} />
         </View>
         <Text style={styles.headerSub}>We usually reply within 2 hours</Text>
@@ -96,25 +98,25 @@ export default function ContactScreen() {
             </View>
           )}
 
-          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Topic</Text>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t.topicLabel}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
             <View style={styles.topicsRow}>
-              {TOPICS.map((t) => (
+              {TOPICS.map((tp) => (
                 <TouchableOpacity
-                  key={t}
+                  key={tp}
                   style={[styles.topicChip, {
-                    backgroundColor: topic === t ? colors.oceanBlue : "transparent",
-                    borderColor: topic === t ? colors.oceanBlue : colors.border,
+                    backgroundColor: topic === tp ? colors.oceanBlue : "transparent",
+                    borderColor: topic === tp ? colors.oceanBlue : colors.border,
                   }]}
-                  onPress={() => setTopic(t)}
+                  onPress={() => { setTopic(tp); setFormError(""); }}
                 >
-                  <Text style={[styles.topicText, { color: topic === t ? "#fff" : colors.textSecondary }]}>{t}</Text>
+                  <Text style={[styles.topicText, { color: topic === tp ? "#fff" : colors.textSecondary }]}>{tp}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           </ScrollView>
 
-          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Message</Text>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t.messageLabel}</Text>
           <TextInput
             value={message}
             onChangeText={setMessage}
@@ -127,17 +129,26 @@ export default function ContactScreen() {
           />
           <Text style={[styles.charCount, { color: colors.textSecondary }]}>{message.length} / 500</Text>
 
+          {formError ? (
+            <Text style={{ color: "#EF4444", fontSize: 13, marginBottom: 6 }}>{formError}</Text>
+          ) : null}
+          {sent ? (
+            <View style={{ backgroundColor: "#22C55E20", borderRadius: 10, padding: 12, marginBottom: 6 }}>
+              <Text style={{ color: "#22C55E", fontSize: 13, fontWeight: "600", textAlign: "center" }}>{t.messageSent}</Text>
+            </View>
+          ) : null}
+
           <TouchableOpacity
-            style={[styles.sendBtn, { backgroundColor: colors.oceanBlue, opacity: sending ? 0.7 : 1 }]}
+            style={[styles.sendBtn, { backgroundColor: colors.oceanBlue, opacity: (sending || sent) ? 0.7 : 1 }]}
             onPress={handleSend}
-            disabled={sending}
+            disabled={sending || sent}
           >
             {sending ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
               <>
                 <MaterialCommunityIcons name="send" size={18} color="#fff" />
-                <Text style={styles.sendText}>Send Message</Text>
+                <Text style={styles.sendText}>{t.sendMessage}</Text>
               </>
             )}
           </TouchableOpacity>

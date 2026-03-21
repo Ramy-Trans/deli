@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Alert, Modal, TextInput, KeyboardAvoidingView, Platform,
+  Modal, TextInput, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
+import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
 interface PaymentCard {
   id: string;
@@ -36,8 +38,8 @@ const PAYMENT_METHODS = [
   { id: "instapay", icon: "transfer", label: "InstaPay", desc: "Instant bank transfer", color: "#8B5CF6" },
 ];
 
-function CardItem({ card, colors, onRemove, onSetDefault }: {
-  card: PaymentCard; colors: any; onRemove: (id: string) => void; onSetDefault: (id: string) => void;
+function CardItem({ card, colors, onRemove, onSetDefault, t }: {
+  card: PaymentCard; colors: any; onRemove: (id: string) => void; onSetDefault: (id: string) => void; t: any;
 }) {
   const gradColors = CARD_COLORS[card.type] as [string, string];
   const networkIcon = card.type === "visa" ? "credit-card" : card.type === "mastercard" ? "credit-card-multiple" : "card";
@@ -49,18 +51,18 @@ function CardItem({ card, colors, onRemove, onSetDefault }: {
           <MaterialCommunityIcons name={networkIcon as any} size={28} color="rgba(255,255,255,0.9)" />
           {card.isDefault && (
             <View style={cStyles.defaultChip}>
-              <Text style={cStyles.defaultChipText}>Default</Text>
+              <Text style={cStyles.defaultChipText}>{t.defaultLabel}</Text>
             </View>
           )}
         </View>
         <Text style={cStyles.cardNumber}>•••• •••• •••• {card.last4}</Text>
         <View style={cStyles.cardBottom}>
           <View>
-            <Text style={cStyles.cardLabel}>Card Holder</Text>
+            <Text style={cStyles.cardLabel}>{t.cardHolder}</Text>
             <Text style={cStyles.cardValue}>{card.holder}</Text>
           </View>
           <View>
-            <Text style={cStyles.cardLabel}>Expires</Text>
+            <Text style={cStyles.cardLabel}>{t.expiryLabel}</Text>
             <Text style={cStyles.cardValue}>{card.expiry}</Text>
           </View>
           <Text style={cStyles.networkLabel}>{card.type.toUpperCase()}</Text>
@@ -70,12 +72,12 @@ function CardItem({ card, colors, onRemove, onSetDefault }: {
         {!card.isDefault && (
           <TouchableOpacity style={cStyles.actionBtn} onPress={() => onSetDefault(card.id)}>
             <MaterialCommunityIcons name="star-outline" size={16} color={colors.oceanBlue} />
-            <Text style={[cStyles.actionText, { color: colors.oceanBlue }]}>Set Default</Text>
+            <Text style={[cStyles.actionText, { color: colors.oceanBlue }]}>{t.setDefault}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity style={cStyles.actionBtn} onPress={() => onRemove(card.id)}>
           <MaterialCommunityIcons name="trash-can-outline" size={16} color="#EF4444" />
-          <Text style={[cStyles.actionText, { color: "#EF4444" }]}>Remove</Text>
+          <Text style={[cStyles.actionText, { color: "#EF4444" }]}>{t.remove}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -102,18 +104,21 @@ export default function PaymentMethodsScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const router = useRouter();
+  const { t } = useLanguage();
+
   const [cards, setCards] = useState<PaymentCard[]>(DEMO_CARDS);
+  const [removeCardId, setRemoveCardId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [cardNum, setCardNum] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvv, setCardCvv] = useState("");
   const [cardHolder, setCardHolder] = useState("");
+  const [formError, setFormError] = useState("");
 
-  const handleRemove = (id: string) => {
-    Alert.alert("Remove Card", "Remove this payment card?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => setCards((p) => p.filter((c) => c.id !== id)) },
-    ]);
+  const doRemove = () => {
+    if (!removeCardId) return;
+    setCards((p) => p.filter((c) => c.id !== removeCardId));
+    setRemoveCardId(null);
   };
 
   const handleSetDefault = (id: string) => {
@@ -132,11 +137,12 @@ export default function PaymentMethodsScreen() {
   };
 
   const handleAddCard = () => {
+    setFormError("");
     const digits = cardNum.replace(/\s/g, "");
-    if (digits.length < 16) { Alert.alert("Error", "Please enter a valid 16-digit card number"); return; }
-    if (cardExpiry.length < 5) { Alert.alert("Error", "Please enter a valid expiry date (MM/YY)"); return; }
-    if (cardCvv.length < 3) { Alert.alert("Error", "Please enter a valid CVV"); return; }
-    if (!cardHolder.trim()) { Alert.alert("Error", "Please enter the cardholder name"); return; }
+    if (digits.length < 16) { setFormError(t.errorMsg); return; }
+    if (cardExpiry.length < 5) { setFormError(t.errorMsg); return; }
+    if (cardCvv.length < 3) { setFormError(t.errorMsg); return; }
+    if (!cardHolder.trim()) { setFormError(t.errorMsg); return; }
 
     const type = digits.startsWith("4") ? "visa" : digits.startsWith("5") ? "mastercard" : "meeza";
     const newCard: PaymentCard = {
@@ -150,18 +156,30 @@ export default function PaymentMethodsScreen() {
     setCards((p) => [...p, newCard]);
     setShowAddModal(false);
     setCardNum(""); setCardExpiry(""); setCardCvv(""); setCardHolder("");
-    Alert.alert("Card Added", "Your card has been saved successfully.");
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
+
+      <ConfirmModal
+        visible={removeCardId != null}
+        title={t.removeCard}
+        message={t.removeCardConfirm}
+        confirmLabel={t.removeCard}
+        cancelLabel={t.cancel}
+        onConfirm={doRemove}
+        onCancel={() => setRemoveCardId(null)}
+        destructive
+        colors={colors}
+      />
+
       <LinearGradient colors={[colors.navyDeep, colors.oceanBlue]} style={styles.header}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Payment Methods</Text>
+          <Text style={styles.headerTitle}>{t.paymentMethods}</Text>
           <TouchableOpacity onPress={() => setShowAddModal(true)} style={styles.addBtn}>
             <MaterialCommunityIcons name="plus" size={22} color="#fff" />
           </TouchableOpacity>
@@ -171,13 +189,13 @@ export default function PaymentMethodsScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {cards.length > 0 && (
           <View style={{ marginBottom: 24 }}>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SAVED CARDS</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.savedCards.toUpperCase()}</Text>
             {cards.map((card) => (
-              <CardItem key={card.id} card={card} colors={colors} onRemove={handleRemove} onSetDefault={handleSetDefault} />
+              <CardItem key={card.id} card={card} colors={colors} onRemove={(id) => setRemoveCardId(id)} onSetDefault={handleSetDefault} t={t} />
             ))}
             <TouchableOpacity style={[styles.addNewBtn, { borderColor: colors.oceanBlue }]} onPress={() => setShowAddModal(true)}>
               <MaterialCommunityIcons name="plus" size={18} color={colors.oceanBlue} />
-              <Text style={[styles.addNewText, { color: colors.oceanBlue }]}>Add New Card</Text>
+              <Text style={[styles.addNewText, { color: colors.oceanBlue }]}>{t.addCard}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -218,11 +236,11 @@ export default function PaymentMethodsScreen() {
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={[styles.modalHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
             <TouchableOpacity onPress={() => setShowAddModal(false)}>
-              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>Cancel</Text>
+              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>{t.cancel}</Text>
             </TouchableOpacity>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>Add New Card</Text>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.addCard}</Text>
             <TouchableOpacity onPress={handleAddCard}>
-              <Text style={[styles.modalSave, { color: colors.oceanBlue }]}>Save</Text>
+              <Text style={[styles.modalSave, { color: colors.oceanBlue }]}>{t.save}</Text>
             </TouchableOpacity>
           </View>
 
@@ -236,21 +254,23 @@ export default function PaymentMethodsScreen() {
               </View>
             </View>
 
+            {formError ? <Text style={{ color: "#EF4444", fontSize: 13, textAlign: "center" }}>{formError}</Text> : null}
+
             {[
-              { label: "Card Number", value: cardNum, onChange: (t: string) => setCardNum(formatCardNum(t)), placeholder: "1234 5678 9012 3456", keyboardType: "numeric" as const, maxLength: 19 },
+              { label: "Card Number", value: cardNum, onChange: (v: string) => setCardNum(formatCardNum(v)), placeholder: "1234 5678 9012 3456", keyboardType: "numeric" as const, maxLength: 19 },
               { label: "Cardholder Name", value: cardHolder, onChange: setCardHolder, placeholder: "Name as on card", keyboardType: "default" as const },
-              { label: "Expiry Date", value: cardExpiry, onChange: (t: string) => setCardExpiry(formatExpiry(t)), placeholder: "MM/YY", keyboardType: "numeric" as const, maxLength: 5 },
-              { label: "CVV", value: cardCvv, onChange: (t: string) => setCardCvv(t.replace(/\D/g, "").slice(0, 4)), placeholder: "•••", keyboardType: "numeric" as const, maxLength: 4, secure: true },
+              { label: "Expiry Date", value: cardExpiry, onChange: (v: string) => setCardExpiry(formatExpiry(v)), placeholder: "MM/YY", keyboardType: "numeric" as const, maxLength: 5 },
+              { label: "CVV", value: cardCvv, onChange: (v: string) => setCardCvv(v.replace(/\D/g, "").slice(0, 4)), placeholder: "•••", keyboardType: "numeric" as const, maxLength: 4, secure: true },
             ].map((f) => (
               <View key={f.label}>
                 <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{f.label}</Text>
                 <TextInput
                   value={f.value}
-                  onChangeText={f.onChange}
+                  onChangeText={(v) => { setFormError(""); f.onChange(v); }}
                   placeholder={f.placeholder}
                   placeholderTextColor={colors.textSecondary}
                   keyboardType={f.keyboardType}
-                  secureTextEntry={f.secure}
+                  secureTextEntry={(f as any).secure}
                   maxLength={f.maxLength}
                   style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? "#0D1B2A" : "#F8FAFC" }]}
                 />

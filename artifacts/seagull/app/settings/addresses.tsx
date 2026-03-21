@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Modal,
   TextInput,
   KeyboardAvoidingView,
@@ -18,10 +17,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
+import ConfirmModal from "@/components/ConfirmModal";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
-
-const ADDRESS_LABELS = ["Home", "Work", "Other"];
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 interface Address {
   id: number;
@@ -33,16 +32,17 @@ interface Address {
   isDefault: boolean;
 }
 
-function AddressCard({ address, colors, onSetDefault, onDelete }: {
+function AddressCard({ address, colors, onSetDefault, onDelete, t }: {
   address: Address;
   colors: any;
   onSetDefault: (id: number) => void;
   onDelete: (id: number) => void;
+  t: any;
 }) {
   const iconName = address.label === "Home" ? "home" : address.label === "Work" ? "briefcase" : "map-marker";
 
   return (
-    <View style={[aStyles.card, { backgroundColor: colors.cardBackground, borderColor: address.isDefault ? colors.gold : colors.border }]}>
+    <View style={[aStyles.card, { backgroundColor: colors.surface, borderColor: address.isDefault ? colors.gold : colors.border }]}>
       <View style={aStyles.cardHeader}>
         <View style={[aStyles.iconBg, { backgroundColor: address.isDefault ? colors.gold + "20" : colors.oceanBlue + "15" }]}>
           <MaterialCommunityIcons name={iconName as any} size={20} color={address.isDefault ? colors.gold : colors.oceanBlue} />
@@ -52,7 +52,7 @@ function AddressCard({ address, colors, onSetDefault, onDelete }: {
             <Text style={[aStyles.label, { color: colors.text }]}>{address.label}</Text>
             {address.isDefault && (
               <View style={[aStyles.defaultBadge, { backgroundColor: colors.gold }]}>
-                <Text style={aStyles.defaultText}>Default</Text>
+                <Text style={aStyles.defaultText}>{t.defaultLabel}</Text>
               </View>
             )}
           </View>
@@ -64,12 +64,12 @@ function AddressCard({ address, colors, onSetDefault, onDelete }: {
         {!address.isDefault && (
           <TouchableOpacity style={aStyles.actionBtn} onPress={() => onSetDefault(address.id)}>
             <MaterialCommunityIcons name="star-outline" size={16} color={colors.oceanBlue} />
-            <Text style={[aStyles.actionText, { color: colors.oceanBlue }]}>Set Default</Text>
+            <Text style={[aStyles.actionText, { color: colors.oceanBlue }]}>{t.setDefault}</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity style={aStyles.actionBtn} onPress={() => onDelete(address.id)}>
           <MaterialCommunityIcons name="trash-can-outline" size={16} color="#EF4444" />
-          <Text style={[aStyles.actionText, { color: "#EF4444" }]}>Delete</Text>
+          <Text style={[aStyles.actionText, { color: "#EF4444" }]}>{t.deleteLabel}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -96,16 +96,17 @@ export default function AddressesScreen() {
   const colors = Colors[isDark ? "dark" : "light"];
   const { token } = useAuth();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [loading, setLoading] = useState(true);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newAddr, setNewAddr] = useState({ label: "Home", address: "", area: "", city: "Cairo", landmark: "", isDefault: false });
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const fetchAddresses = useCallback(async () => {
     try {
-      
       const res = await fetch(`${API_URL}/api/users/addresses`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -118,7 +119,6 @@ export default function AddressesScreen() {
 
   const handleSetDefault = async (id: number) => {
     try {
-      
       await fetch(`${API_URL}/api/users/addresses/${id}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -128,32 +128,23 @@ export default function AddressesScreen() {
     } catch {}
   };
 
-  const handleDelete = (id: number) => {
-    Alert.alert("Delete Address", "Are you sure you want to delete this address?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete", style: "destructive", onPress: async () => {
-          try {
-            
-            await fetch(`${API_URL}/api/users/addresses/${id}`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            fetchAddresses();
-          } catch {}
-        },
-      },
-    ]);
+  const doDelete = async () => {
+    if (confirmDeleteId == null) return;
+    const id = confirmDeleteId;
+    setConfirmDeleteId(null);
+    try {
+      await fetch(`${API_URL}/api/users/addresses/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      fetchAddresses();
+    } catch {}
   };
 
   const handleAdd = async () => {
-    if (!newAddr.address.trim()) {
-      Alert.alert("Error", "Please enter an address");
-      return;
-    }
+    if (!newAddr.address.trim()) return;
     setSaving(true);
     try {
-      
       const res = await fetch(`${API_URL}/api/users/addresses`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -168,16 +159,31 @@ export default function AddressesScreen() {
     setSaving(false);
   };
 
+  const ADDRESS_LABELS = [t.homeAddress, t.workAddress, t.otherAddress];
+  const ADDRESS_KEYS = ["Home", "Work", "Other"];
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
+
+      <ConfirmModal
+        visible={confirmDeleteId != null}
+        title={t.deleteAddress}
+        message={t.deleteAddressConfirm}
+        confirmLabel={t.deleteAddress}
+        cancelLabel={t.cancel}
+        onConfirm={doDelete}
+        onCancel={() => setConfirmDeleteId(null)}
+        destructive
+        colors={colors}
+      />
 
       <LinearGradient colors={[colors.navyDeep, colors.oceanBlue]} style={styles.header}>
         <View style={styles.headerRow}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Addresses</Text>
+          <Text style={styles.headerTitle}>{t.myAddresses}</Text>
           <TouchableOpacity onPress={() => setShowModal(true)} style={styles.addBtn}>
             <MaterialCommunityIcons name="plus" size={22} color="#fff" />
           </TouchableOpacity>
@@ -195,44 +201,44 @@ export default function AddressesScreen() {
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>Add your delivery addresses for faster checkout</Text>
           <TouchableOpacity style={[styles.emptyBtn, { backgroundColor: colors.oceanBlue }]} onPress={() => setShowModal(true)}>
             <MaterialCommunityIcons name="plus" size={18} color="#fff" />
-            <Text style={styles.emptyBtnText}>Add Address</Text>
+            <Text style={styles.emptyBtnText}>{t.addNewAddress}</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           {addresses.map((a) => (
-            <AddressCard key={a.id} address={a} colors={colors} onSetDefault={handleSetDefault} onDelete={handleDelete} />
+            <AddressCard key={a.id} address={a} colors={colors} onSetDefault={handleSetDefault} onDelete={(id) => setConfirmDeleteId(id)} t={t} />
           ))}
           <TouchableOpacity style={[styles.addNewBtn, { borderColor: colors.oceanBlue }]} onPress={() => setShowModal(true)}>
             <MaterialCommunityIcons name="plus" size={20} color={colors.oceanBlue} />
-            <Text style={[styles.addNewText, { color: colors.oceanBlue }]}>Add New Address</Text>
+            <Text style={[styles.addNewText, { color: colors.oceanBlue }]}>{t.addNewAddress}</Text>
           </TouchableOpacity>
         </ScrollView>
       )}
 
       <Modal visible={showModal} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowModal(false)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={[styles.modalHeader, { backgroundColor: colors.cardBackground, borderBottomColor: colors.border }]}>
+          <View style={[styles.modalHeader, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
             <TouchableOpacity onPress={() => setShowModal(false)}>
-              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>Cancel</Text>
+              <Text style={[styles.modalCancel, { color: colors.textSecondary }]}>{t.cancel}</Text>
             </TouchableOpacity>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>New Address</Text>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>{t.addNewAddress}</Text>
             <TouchableOpacity onPress={handleAdd} disabled={saving}>
-              {saving ? <ActivityIndicator size="small" color={colors.oceanBlue} /> : <Text style={[styles.modalSave, { color: colors.oceanBlue }]}>Save</Text>}
+              {saving ? <ActivityIndicator size="small" color={colors.oceanBlue} /> : <Text style={[styles.modalSave, { color: colors.oceanBlue }]}>{t.save}</Text>}
             </TouchableOpacity>
           </View>
 
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
             <View>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>Label</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>{t.address}</Text>
               <View style={styles.labelBtns}>
-                {ADDRESS_LABELS.map((l) => (
+                {ADDRESS_LABELS.map((l, i) => (
                   <TouchableOpacity
-                    key={l}
-                    style={[styles.labelBtn, { borderColor: newAddr.label === l ? colors.oceanBlue : colors.border, backgroundColor: newAddr.label === l ? colors.oceanBlue + "15" : "transparent" }]}
-                    onPress={() => setNewAddr((p) => ({ ...p, label: l }))}
+                    key={ADDRESS_KEYS[i]}
+                    style={[styles.labelBtn, { borderColor: newAddr.label === ADDRESS_KEYS[i] ? colors.oceanBlue : colors.border, backgroundColor: newAddr.label === ADDRESS_KEYS[i] ? colors.oceanBlue + "15" : "transparent" }]}
+                    onPress={() => setNewAddr((p) => ({ ...p, label: ADDRESS_KEYS[i] }))}
                   >
-                    <Text style={[styles.labelBtnText, { color: newAddr.label === l ? colors.oceanBlue : colors.textSecondary }]}>{l}</Text>
+                    <Text style={[styles.labelBtnText, { color: newAddr.label === ADDRESS_KEYS[i] ? colors.oceanBlue : colors.textSecondary }]}>{l}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -268,7 +274,7 @@ export default function AddressesScreen() {
               <View style={[styles.checkbox, { borderColor: newAddr.isDefault ? colors.gold : colors.border, backgroundColor: newAddr.isDefault ? colors.gold : "transparent" }]}>
                 {newAddr.isDefault && <MaterialCommunityIcons name="check" size={14} color="#fff" />}
               </View>
-              <Text style={[styles.defaultLabel, { color: colors.text }]}>Set as default address</Text>
+              <Text style={[styles.defaultLabel, { color: colors.text }]}>{t.setDefault}</Text>
             </TouchableOpacity>
           </ScrollView>
         </KeyboardAvoidingView>

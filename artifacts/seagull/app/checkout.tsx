@@ -7,7 +7,6 @@ import {
   ScrollView,
   TextInput,
   Platform,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -18,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
 
 const DELIVERY_FEE = 25;
@@ -38,6 +38,7 @@ export default function CheckoutScreen() {
   const { colors } = useTheme();
   const { user, isAuthenticated } = useAuth();
   const { items, subtotal, clearCart, branchId } = useCart();
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -47,20 +48,24 @@ export default function CheckoutScreen() {
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
-  const [tip, setTip] = useState(0);
+  const [tipAmount, setTipAmount] = useState(0);
   const [isContactless, setIsContactless] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const [orderError, setOrderError] = useState("");
+  const [addressError, setAddressError] = useState("");
 
   const deliveryFee = orderType === "delivery" ? DELIVERY_FEE : 0;
   const serviceFee = SERVICE_FEE;
   const tax = (subtotal + deliveryFee) * TAX_RATE;
   const discount = appliedCoupon?.discount ?? 0;
-  const total = subtotal + deliveryFee + serviceFee + tax + tip - discount;
+  const total = subtotal + deliveryFee + serviceFee + tax + tipAmount - discount;
 
   const createOrder = useCreateOrder();
   const validateCouponMutation = useValidateCoupon();
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) return;
+    setCouponError("");
     try {
       const result = await validateCouponMutation.mutateAsync({
         data: { code: couponCode.trim(), orderAmount: subtotal },
@@ -68,12 +73,12 @@ export default function CheckoutScreen() {
       if (result.valid) {
         setAppliedCoupon({ code: couponCode.trim(), discount: result.discount ?? 0 });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert("Coupon Applied!", result.message ?? "Discount applied.");
+        setCouponCode("");
       } else {
-        Alert.alert("Invalid Coupon", result.message ?? "Coupon not valid.");
+        setCouponError(result.message ?? t.errorMsg);
       }
     } catch {
-      Alert.alert("Error", "Could not validate coupon.");
+      setCouponError(t.errorMsg);
     }
   };
 
@@ -83,9 +88,11 @@ export default function CheckoutScreen() {
       return;
     }
     if (orderType === "delivery" && !address.trim()) {
-      Alert.alert("Address Required", "Please enter a delivery address.");
+      setAddressError(t.enterDeliveryAddressMsg);
       return;
     }
+    setAddressError("");
+    setOrderError("");
 
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -108,7 +115,7 @@ export default function CheckoutScreen() {
           deliveryNotes,
           specialInstructions,
           couponCode: appliedCoupon?.code,
-          tip,
+          tip: tipAmount,
           subtotal,
           deliveryFee,
           serviceFee,
@@ -122,7 +129,7 @@ export default function CheckoutScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace({ pathname: "/order/[id]", params: { id: order.id } });
     } catch (err) {
-      Alert.alert("Error", "Failed to place order. Please try again.");
+      setOrderError(t.errorMsg);
     }
   };
 
@@ -142,7 +149,7 @@ export default function CheckoutScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="close" size={24} color={colors.text} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Checkout</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>{t.checkout}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -152,7 +159,7 @@ export default function CheckoutScreen() {
       >
         {/* Order Type */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Type</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.orderType}</Text>
           <View style={styles.orderTypeRow}>
             {(["delivery", "pickup"] as const).map((type) => (
               <Pressable
@@ -179,7 +186,7 @@ export default function CheckoutScreen() {
                     { color: orderType === type ? "#fff" : colors.text },
                   ]}
                 >
-                  {type === "delivery" ? "Delivery" : "Pickup"}
+                  {type === "delivery" ? t.delivery : t.pickup}
                 </Text>
               </Pressable>
             ))}
@@ -189,26 +196,25 @@ export default function CheckoutScreen() {
         {/* Delivery Address */}
         {orderType === "delivery" && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Delivery Address
-            </Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.deliveryAddress}</Text>
             <TextInput
               style={[
                 styles.input,
-                { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
+                { backgroundColor: colors.surface, color: colors.text, borderColor: addressError ? "#EF4444" : colors.border },
               ]}
-              placeholder="Enter your delivery address..."
+              placeholder={t.enterDeliveryAddressPlaceholder}
               placeholderTextColor={colors.textMuted}
               value={address}
-              onChangeText={setAddress}
+              onChangeText={(v) => { setAddress(v); setAddressError(""); }}
               multiline
             />
+            {addressError ? <Text style={{ color: "#EF4444", fontSize: 12, marginTop: 4 }}>{addressError}</Text> : null}
             <TextInput
               style={[
                 styles.input,
                 { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border, marginTop: 8 },
               ]}
-              placeholder="Delivery notes (floor, landmark...)"
+              placeholder={t.deliveryNotesPlaceholder}
               placeholderTextColor={colors.textMuted}
               value={deliveryNotes}
               onChangeText={setDeliveryNotes}
@@ -219,9 +225,7 @@ export default function CheckoutScreen() {
             >
               <View style={styles.toggleLeft}>
                 <Ionicons name="hand-right-outline" size={20} color={colors.primary} />
-                <Text style={[styles.toggleText, { color: colors.text }]}>
-                  Contactless delivery
-                </Text>
+                <Text style={[styles.toggleText, { color: colors.text }]}>{t.contactlessDelivery}</Text>
               </View>
               <View
                 style={[
@@ -242,15 +246,13 @@ export default function CheckoutScreen() {
 
         {/* Special Instructions */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Special Instructions
-          </Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.specialInstructions}</Text>
           <TextInput
             style={[
               styles.input,
               { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
             ]}
-            placeholder="Any special requests for the kitchen..."
+            placeholder={t.kitchenRequestsPlaceholder}
             placeholderTextColor={colors.textMuted}
             value={specialInstructions}
             onChangeText={setSpecialInstructions}
@@ -260,33 +262,32 @@ export default function CheckoutScreen() {
 
         {/* Coupon */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Promo Code
-          </Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.promoCode}</Text>
           <View style={styles.couponRow}>
             <TextInput
               style={[
                 styles.couponInput,
-                { backgroundColor: colors.surface, color: colors.text, borderColor: colors.border },
+                { backgroundColor: colors.surface, color: colors.text, borderColor: couponError ? "#EF4444" : colors.border },
               ]}
-              placeholder="Enter promo code..."
+              placeholder={t.enterPromoCodePlaceholder}
               placeholderTextColor={colors.textMuted}
               value={couponCode}
-              onChangeText={setCouponCode}
+              onChangeText={(v) => { setCouponCode(v); setCouponError(""); }}
               autoCapitalize="characters"
             />
             <Pressable
               onPress={handleApplyCoupon}
               style={[styles.applyBtn, { backgroundColor: colors.primary }]}
             >
-              <Text style={styles.applyBtnText}>Apply</Text>
+              <Text style={styles.applyBtnText}>{t.apply}</Text>
             </Pressable>
           </View>
+          {couponError ? <Text style={{ color: "#EF4444", fontSize: 12, marginTop: 4 }}>{couponError}</Text> : null}
           {appliedCoupon && (
             <View style={[styles.couponApplied, { backgroundColor: "#27AE6018" }]}>
               <Ionicons name="checkmark-circle" size={16} color="#27AE60" />
               <Text style={styles.couponAppliedText}>
-                {appliedCoupon.code} — EGP {appliedCoupon.discount.toFixed(0)} off
+                {appliedCoupon.code} — EGP {appliedCoupon.discount.toFixed(0)} {t.discount.toLowerCase()}
               </Text>
             </View>
           )}
@@ -294,29 +295,27 @@ export default function CheckoutScreen() {
 
         {/* Tip */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Tip for Rider
-          </Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.tipForRider}</Text>
           <View style={styles.tipRow}>
-            {[0, 5, 10, 15, 20].map((t) => (
+            {[0, 5, 10, 15, 20].map((tipAmt) => (
               <Pressable
-                key={t}
-                onPress={() => setTip(t)}
+                key={tipAmt}
+                onPress={() => setTipAmount(tipAmt)}
                 style={[
                   styles.tipBtn,
                   {
-                    backgroundColor: tip === t ? colors.primary : colors.surface,
-                    borderColor: tip === t ? colors.primary : colors.border,
+                    backgroundColor: tipAmount === tipAmt ? colors.primary : colors.surface,
+                    borderColor: tipAmount === tipAmt ? colors.primary : colors.border,
                   },
                 ]}
               >
                 <Text
                   style={[
                     styles.tipText,
-                    { color: tip === t ? "#fff" : colors.text },
+                    { color: tipAmount === tipAmt ? "#fff" : colors.text },
                   ]}
                 >
-                  {t === 0 ? "No tip" : `EGP ${t}`}
+                  {tipAmt === 0 ? t.noTip : `EGP ${tipAmt}`}
                 </Text>
               </Pressable>
             ))}
@@ -325,9 +324,7 @@ export default function CheckoutScreen() {
 
         {/* Payment Methods */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Payment Method
-          </Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.paymentMethod}</Text>
           <View style={[styles.paymentList, { backgroundColor: colors.surface }]}>
             {PAYMENT_METHODS.map((pm, idx) => (
               <React.Fragment key={pm.key}>
@@ -366,42 +363,33 @@ export default function CheckoutScreen() {
 
         {/* Order Summary */}
         <View style={[styles.summaryCard, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Order Summary</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.orderSummary}</Text>
           {[
-            { label: "Subtotal", value: `EGP ${subtotal.toFixed(0)}` },
-            { label: "Delivery fee", value: `EGP ${deliveryFee}` },
-            { label: "Service fee", value: `EGP ${serviceFee}` },
-            { label: "Tax (14%)", value: `EGP ${tax.toFixed(0)}` },
-            { label: "Tip", value: `EGP ${tip}` },
+            { label: t.subtotal, value: `EGP ${subtotal.toFixed(0)}`, isDiscount: false },
+            { label: t.deliveryFee, value: `EGP ${deliveryFee}`, isDiscount: false },
+            { label: t.serviceFee, value: `EGP ${serviceFee}`, isDiscount: false },
+            { label: t.taxLabel, value: `EGP ${tax.toFixed(0)}`, isDiscount: false },
+            { label: t.tip, value: `EGP ${tipAmount}`, isDiscount: false },
             ...(discount > 0
-              ? [{ label: "Discount", value: `-EGP ${discount.toFixed(0)}` }]
+              ? [{ label: t.discount, value: `-EGP ${discount.toFixed(0)}`, isDiscount: true }]
               : []),
-          ].map(({ label, value }) => (
+          ].map(({ label, value, isDiscount }) => (
             <View key={label} style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>
-                {label}
-              </Text>
-              <Text
-                style={[
-                  styles.summaryValue,
-                  {
-                    color:
-                      label === "Discount" ? colors.success : colors.text,
-                  },
-                ]}
-              >
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{label}</Text>
+              <Text style={[styles.summaryValue, { color: isDiscount ? colors.success : colors.text }]}>
                 {value}
               </Text>
             </View>
           ))}
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.summaryRow}>
-            <Text style={[styles.totalLabel, { color: colors.text }]}>Total</Text>
-            <Text style={[styles.totalValue, { color: colors.primary }]}>
-              EGP {total.toFixed(0)}
-            </Text>
+            <Text style={[styles.totalLabel, { color: colors.text }]}>{t.total}</Text>
+            <Text style={[styles.totalValue, { color: colors.primary }]}>EGP {total.toFixed(0)}</Text>
           </View>
         </View>
+        {orderError ? (
+          <Text style={{ color: "#EF4444", fontSize: 13, textAlign: "center", marginHorizontal: 16, marginBottom: 8 }}>{orderError}</Text>
+        ) : null}
       </ScrollView>
 
       {/* Place Order */}
@@ -427,7 +415,7 @@ export default function CheckoutScreen() {
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={20} color="#fff" />
-                <Text style={styles.placeOrderText}>Place Order</Text>
+                <Text style={styles.placeOrderText}>{t.placeOrder}</Text>
                 <Text style={styles.placeOrderTotal}>EGP {total.toFixed(0)}</Text>
               </>
             )}

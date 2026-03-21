@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, Alert, ActivityIndicator, Clipboard,
+  TextInput, ActivityIndicator, Clipboard,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
+import { useLanguage } from "@/context/LanguageContext";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -33,12 +34,15 @@ export default function PromoCodesScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const router = useRouter();
+  const { t } = useLanguage();
   const [inputCode, setInputCode] = useState("");
   const [checking, setChecking] = useState(false);
   const [appliedCodes, setAppliedCodes] = useState<string[]>([]);
+  const [applyError, setApplyError] = useState("");
 
   const handleApply = async () => {
     if (!inputCode.trim()) return;
+    setApplyError("");
     setChecking(true);
     try {
       const res = await fetch(`${API_URL}/api/coupons/${inputCode.trim().toUpperCase()}`);
@@ -46,23 +50,19 @@ export default function PromoCodesScreen() {
         const data = await res.json();
         if (!appliedCodes.includes(data.code)) {
           setAppliedCodes((p) => [...p, data.code]);
-          Alert.alert("🎉 Code Applied!", `"${data.code}" - ${data.description}`);
-        } else {
-          Alert.alert("Already Applied", "This promo code has already been added.");
         }
         setInputCode("");
       } else {
-        Alert.alert("Invalid Code", "This promo code is invalid or has expired.");
+        setApplyError(t.errorMsg);
       }
     } catch {
-      Alert.alert("Error", "Could not validate promo code. Please try again.");
+      setApplyError(t.errorMsg);
     }
     setChecking(false);
   };
 
   const handleCopy = (code: string) => {
     try { Clipboard.setString(code); } catch {}
-    Alert.alert("Copied!", `"${code}" copied to clipboard`);
   };
 
   const handleRemove = (code: string) => {
@@ -77,36 +77,37 @@ export default function PromoCodesScreen() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Promo Codes</Text>
+          <Text style={styles.headerTitle}>{t.promoCodes}</Text>
           <View style={{ width: 40 }} />
         </View>
       </LinearGradient>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
         <View style={[styles.inputCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.inputLabel, { color: colors.text }]}>Enter a promo code</Text>
+          <Text style={[styles.inputLabel, { color: colors.text }]}>{t.enterPromoCodeLabel}</Text>
           <View style={styles.inputRow}>
             <TextInput
               value={inputCode}
-              onChangeText={(t) => setInputCode(t.toUpperCase())}
+              onChangeText={(v) => { setInputCode(v.toUpperCase()); setApplyError(""); }}
               placeholder="e.g. WELCOME20"
               placeholderTextColor={colors.textSecondary}
               autoCapitalize="characters"
-              style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: isDark ? "#0D1B2A" : "#F0F6FC" }]}
+              style={[styles.input, { color: colors.text, borderColor: applyError ? "#EF4444" : colors.border, backgroundColor: isDark ? "#0D1B2A" : "#F0F6FC" }]}
             />
             <TouchableOpacity
               style={[styles.applyBtn, { backgroundColor: colors.gold, opacity: checking ? 0.7 : 1 }]}
               onPress={handleApply}
               disabled={checking}
             >
-              {checking ? <ActivityIndicator size="small" color={colors.navyDeep} /> : <Text style={[styles.applyText, { color: colors.navyDeep }]}>Apply</Text>}
+              {checking ? <ActivityIndicator size="small" color={colors.navyDeep} /> : <Text style={[styles.applyText, { color: colors.navyDeep }]}>{t.apply}</Text>}
             </TouchableOpacity>
           </View>
+          {applyError ? <Text style={{ color: "#EF4444", fontSize: 12, marginTop: 6 }}>{applyError}</Text> : null}
         </View>
 
         {appliedCodes.length > 0 && (
           <View>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APPLIED CODES</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.appliedCodes.toUpperCase()}</Text>
             {appliedCodes.map((code) => {
               const demo = DEMO_CODES.find((d) => d.code === code);
               return (
@@ -125,7 +126,7 @@ export default function PromoCodesScreen() {
           </View>
         )}
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>AVAILABLE OFFERS</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.availableOffers.toUpperCase()}</Text>
         {DEMO_CODES.map((promo) => {
           const col = TYPE_COLORS[promo.type];
           const ico = TYPE_ICONS[promo.type];
@@ -151,14 +152,14 @@ export default function PromoCodesScreen() {
                 </TouchableOpacity>
                 {isApplied ? (
                   <View style={[styles.appliedBadge, { backgroundColor: "#22C55E20" }]}>
-                    <Text style={{ color: "#22C55E", fontSize: 10, fontWeight: "700" }}>✓ Applied</Text>
+                    <Text style={{ color: "#22C55E", fontSize: 10, fontWeight: "700" }}>✓ {t.appliedLabel}</Text>
                   </View>
                 ) : (
                   <TouchableOpacity
                     style={[styles.useBtn, { backgroundColor: col + "20", borderColor: col + "40" }]}
                     onPress={() => { setInputCode(promo.code); }}
                   >
-                    <Text style={[styles.useText, { color: col }]}>Use</Text>
+                    <Text style={[styles.useText, { color: col }]}>{t.use}</Text>
                   </TouchableOpacity>
                 )}
               </View>
