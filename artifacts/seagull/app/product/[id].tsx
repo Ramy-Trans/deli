@@ -60,7 +60,7 @@ export default function ProductDetailScreen() {
   }));
 
   const basePrice = product
-    ? parseFloat(product.discountedPrice ?? product.price)
+    ? parseFloat(product.discountedPrice ?? product.price) || 0
     : 0;
 
   const selectedVariantObj = (product as any)?.variants?.find(
@@ -69,11 +69,11 @@ export default function ProductDetailScreen() {
 
   const addOnsTotal = selectedAddOns.reduce((sum, aoId) => {
     const ao = (product as any)?.addOns?.find((a: any) => a.id === aoId);
-    return sum + (ao ? parseFloat(ao.price) : 0);
+    return sum + (ao ? parseFloat(ao.price) || 0 : 0);
   }, 0);
 
   const variantDiff = selectedVariantObj
-    ? parseFloat(selectedVariantObj.priceDiff ?? "0")
+    ? parseFloat(selectedVariantObj.priceDiff ?? "0") || 0
     : 0;
   const unitPrice = basePrice + variantDiff + addOnsTotal;
   const total = unitPrice * quantity;
@@ -95,7 +95,7 @@ export default function ProductDetailScreen() {
     const addOnsData = selectedAddOns
       .map((aoId) => {
         const ao = (product as any)?.addOns?.find((a: any) => a.id === aoId);
-        return ao ? { id: ao.id, name: ao.name, price: parseFloat(ao.price) } : null;
+        return ao ? { id: ao.id, name: ao.name, price: parseFloat(ao.price) || 0 } : null;
       })
       .filter(Boolean) as { id: number; name: string; price: number }[];
 
@@ -266,7 +266,7 @@ export default function ProductDetailScreen() {
                             { color: isSelected ? "rgba(255,255,255,0.8)" : colors.textMuted },
                           ]}
                         >
-                          +EGP {parseFloat(v.priceDiff).toFixed(0)}
+                          +EGP {(parseFloat(v.priceDiff) || 0).toFixed(0)}
                         </Text>
                       )}
                     </Pressable>
@@ -312,7 +312,7 @@ export default function ProductDetailScreen() {
                     {ao.name}
                   </Text>
                   <Text style={[styles.addOnPrice, { color: colors.primary }]}>
-                    +EGP {parseFloat(ao.price).toFixed(0)}
+                    +EGP {(parseFloat(ao.price) || 0).toFixed(0)}
                   </Text>
                 </Pressable>
               ))}

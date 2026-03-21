@@ -160,7 +160,7 @@ export default function ProfileScreen() {
                 </View>
               </View>
               <Text style={styles.loyaltyValue}>
-                Worth EGP {(user.loyaltyPoints * 0.1).toFixed(0)}
+                Worth EGP {((user.loyaltyPoints || 0) * 0.1).toFixed(0)}
               </Text>
             </View>
           )}

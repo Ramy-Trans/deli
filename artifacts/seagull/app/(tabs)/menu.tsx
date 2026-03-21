@@ -47,14 +47,14 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
       productId: product.id,
       productName: product.name,
       productImage: product.imageUrl,
-      price: parseFloat(product.discountedPrice ?? product.price),
+      price: parseFloat(product.discountedPrice ?? product.price) || 0,
       quantity: 1,
       addOns: [],
     });
   };
 
-  const price = parseFloat(product.price);
-  const discountedPrice = product.discountedPrice ? parseFloat(product.discountedPrice) : null;
+  const price = parseFloat(product.price) || 0;
+  const discountedPrice = product.discountedPrice ? parseFloat(product.discountedPrice) || 0 : null;
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>

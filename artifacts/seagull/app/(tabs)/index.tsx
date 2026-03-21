@@ -148,15 +148,15 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
       productId: product.id,
       productName: product.name,
       productImage: product.imageUrl,
-      price: parseFloat(product.discountedPrice ?? product.price),
+      price: parseFloat(product.discountedPrice ?? product.price) || 0,
       quantity: 1,
       addOns: [],
     });
   };
 
-  const price = parseFloat(product.price);
+  const price = parseFloat(product.price) || 0;
   const discountedPrice = product.discountedPrice
-    ? parseFloat(product.discountedPrice)
+    ? parseFloat(product.discountedPrice) || 0
     : null;
 
   return (

@@ -125,13 +125,13 @@ export default function CartScreen() {
                     {item.variantName}
                   </Text>
                 )}
-                {item.addOns.length > 0 && (
+                {(item.addOns ?? []).length > 0 && (
                   <Text style={[styles.itemAddons, { color: colors.textMuted }]} numberOfLines={1}>
-                    + {item.addOns.map((a) => a.name).join(", ")}
+                    + {(item.addOns ?? []).map((a) => a.name).join(", ")}
                   </Text>
                 )}
                 <Text style={[styles.itemPrice, { color: colors.primary }]}>
-                  EGP {((item.price + item.addOns.reduce((s, a) => s + a.price, 0)) * item.quantity).toFixed(0)}
+                  EGP {(((item.price || 0) + (item.addOns ?? []).reduce((s, a) => s + (a.price || 0), 0)) * item.quantity).toFixed(0)}
                 </Text>
               </View>
 
@@ -216,7 +216,8 @@ export default function CartScreen() {
           styles.checkoutContainer,
           {
             backgroundColor: colors.surface,
-            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 12,
+            bottom: Platform.OS === "web" ? 84 : Platform.OS === "ios" ? insets.bottom + 49 : insets.bottom + 56,
+            paddingBottom: 12,
           },
         ]}
       >
@@ -424,7 +425,6 @@ const styles = StyleSheet.create({
   },
   checkoutContainer: {
     position: "absolute",
-    bottom: 0,
     left: 0,
     right: 0,
     paddingHorizontal: 16,

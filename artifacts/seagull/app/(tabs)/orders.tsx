@@ -114,7 +114,7 @@ function OrderCard({ order, index }: { order: any; index: number }) {
 
         <View style={styles.orderFooter}>
           <Text style={[styles.orderTotal, { color: colors.primary }]}>
-            EGP {parseFloat(order.total).toFixed(0)}
+            EGP {(parseFloat(order.total) || 0).toFixed(0)}
           </Text>
           <View style={styles.orderActions}>
             {isActive && (
