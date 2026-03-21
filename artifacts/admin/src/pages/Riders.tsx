@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiFetch, getRiderDashboardUrl } from "@/lib/api";
 import BottomTabs from "@/components/BottomTabs";
+import {
+  Bike, Link, Copy, Check, Star, ShieldCheck, Trash2, ChevronRight,
+  Plus, KeyRound, AlertCircle,
+} from "lucide-react";
 
 const STATUS_COLOR: Record<string, string> = {
   offline: "#6B7280", available: "#22C55E", busy: "#F97316",
@@ -8,12 +12,14 @@ const STATUS_COLOR: Record<string, string> = {
 const STATUS_LABEL: Record<string, string> = {
   offline: "Offline", available: "Available", busy: "Busy",
 };
-const STATUS_ICON: Record<string, string> = {
-  offline: "⚫", available: "🟢", busy: "🟠",
-};
 const STATUSES = ["available", "busy", "offline"];
 
-const INITIAL = { name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "" };
+function StatusDot({ status }: { status: string }) {
+  const color = STATUS_COLOR[status] ?? "#6B7280";
+  return <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />;
+}
+
+const INITIAL = { name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "", loginPassword: "" };
 
 export default function RidersPage() {
   const [riders, setRiders] = useState<any[]>([]);
@@ -24,6 +30,8 @@ export default function RidersPage() {
   const [formError, setFormError] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [pwReset, setPwReset] = useState<{ id: number; pw: string } | null>(null);
+  const [pwSaving, setPwSaving] = useState(false);
 
   const load = () => apiFetch("/api/admin/riders")
     .then(setRiders).catch(() => {}).finally(() => setLoading(false));
@@ -48,14 +56,22 @@ export default function RidersPage() {
 
   const handleStatus = async (id: number, status: string) => {
     await apiFetch(`/api/admin/riders/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }).catch(() => {});
-    load();
-    setExpandedId(null);
+    load(); setExpandedId(null);
+  };
+
+  const handleResetPassword = async () => {
+    if (!pwReset || !pwReset.pw || pwReset.pw.length < 4) return;
+    setPwSaving(true);
+    try {
+      await apiFetch(`/api/admin/riders/${pwReset.id}/password`, { method: "PATCH", body: JSON.stringify({ password: pwReset.pw }) });
+      setPwReset(null);
+    } catch {}
+    setPwSaving(false);
   };
 
   const copyLink = () => {
     navigator.clipboard.writeText(getRiderDashboardUrl()).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(true); setTimeout(() => setCopied(false), 2000);
     });
   };
 
@@ -64,11 +80,7 @@ export default function RidersPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
-      <div style={{
-        background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)",
-        padding: "52px 20px 20px",
-      }}>
+      <div style={{ background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)", padding: "52px 20px 20px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <div>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#fff" }}>Riders</div>
@@ -83,19 +95,22 @@ export default function RidersPage() {
               color: "#0A1628", fontWeight: 800, border: "none",
               borderRadius: 20, padding: "8px 18px", fontSize: 13, cursor: "pointer",
               boxShadow: "0 4px 14px rgba(212,175,55,0.35)",
+              display: "flex", alignItems: "center", gap: 6,
             }}
-          >+ Add Rider</button>
+          >
+            <Plus size={15} />
+            Add Rider
+          </button>
         </div>
 
-        {/* Rider dashboard link */}
         <div style={{
           background: "rgba(15,188,212,0.08)", border: "1px solid rgba(15,188,212,0.2)",
           borderRadius: 14, padding: "12px 14px",
           display: "flex", alignItems: "center", gap: 10,
         }}>
-          <div style={{ fontSize: 24 }}>🔗</div>
+          <Link size={20} color="#0FBCD4" style={{ flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, color: "#0FBCD4", letterSpacing: 0.5, marginBottom: 3 }}>RIDER TRACKING DASHBOARD</div>
+            <div style={{ fontSize: 10, fontWeight: 700, color: "#0FBCD4", letterSpacing: 0.5, marginBottom: 3 }}>RIDER PORTAL LINK</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {getRiderDashboardUrl()}
             </div>
@@ -109,8 +124,12 @@ export default function RidersPage() {
               color: copied ? "#22C55E" : "#0FBCD4",
               fontSize: 12, fontWeight: 600, cursor: "pointer",
               flexShrink: 0, transition: "all 0.2s",
+              display: "flex", alignItems: "center", gap: 5,
             }}
-          >{copied ? "✓ Copied" : "Copy"}</button>
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? "Copied" : "Copy"}
+          </button>
         </div>
       </div>
 
@@ -119,7 +138,7 @@ export default function RidersPage() {
           <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner" /></div>
         ) : riders.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 20px" }}>
-            <div style={{ fontSize: 56, marginBottom: 12 }}>🛵</div>
+            <Bike size={56} color="rgba(255,255,255,0.15)" style={{ margin: "0 auto 12px" }} />
             <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 6 }}>No Riders Yet</div>
             <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)" }}>Tap "+ Add Rider" to add delivery agents</div>
           </div>
@@ -129,14 +148,15 @@ export default function RidersPage() {
               key={rider.id} rider={rider}
               expanded={expandedId === rider.id}
               onToggle={() => setExpandedId(expandedId === rider.id ? null : rider.id)}
-              onStatus={s => handleStatus(rider.id, s)}
+              onStatus={(s: string) => handleStatus(rider.id, s)}
               onDelete={() => handleDelete(rider.id)}
+              onResetPw={() => setPwReset({ id: rider.id, pw: "" })}
             />
           ))
         )}
       </div>
 
-      {/* Create bottom sheet */}
+      {/* Create sheet */}
       {showCreate && (
         <div className="modal-overlay" onClick={() => { setShowCreate(false); setFormError(""); }}>
           <div className="modal-sheet" onClick={e => e.stopPropagation()}>
@@ -145,8 +165,10 @@ export default function RidersPage() {
               <div style={{
                 width: 40, height: 40, borderRadius: 12,
                 background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.25)",
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
-              }}>🛵</div>
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}>
+                <Bike size={20} color="#22C55E" />
+              </div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>Add New Rider</div>
             </div>
             <form onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -171,14 +193,25 @@ export default function RidersPage() {
                 <label className="form-label">Vehicle Type</label>
                 <select value={form.vehicleType} onChange={e => setForm(f => ({ ...f, vehicleType: e.target.value }))}
                   className="input" style={{ appearance: "none" }}>
-                  <option value="motorcycle">Motorcycle 🏍️</option>
-                  <option value="bicycle">Bicycle 🚲</option>
-                  <option value="car">Car 🚗</option>
-                  <option value="scooter">Scooter 🛵</option>
+                  <option value="motorcycle">Motorcycle</option>
+                  <option value="bicycle">Bicycle</option>
+                  <option value="car">Car</option>
+                  <option value="scooter">Scooter</option>
                 </select>
               </div>
+              <div>
+                <label className="form-label">Portal Password (rider login)</label>
+                <input
+                  type="text"
+                  value={form.loginPassword}
+                  onChange={e => setForm(f => ({ ...f, loginPassword: e.target.value }))}
+                  placeholder="Set a password for rider portal"
+                  className="input"
+                />
+              </div>
               {formError && (
-                <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, padding: "10px 14px", color: "#f87171", fontSize: 13 }}>
+                <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, padding: "10px 14px", color: "#f87171", fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+                  <AlertCircle size={14} />
                   {formError}
                 </div>
               )}
@@ -190,25 +223,47 @@ export default function RidersPage() {
           </div>
         </div>
       )}
+
+      {/* Reset password modal */}
+      {pwReset && (
+        <div className="modal-overlay" onClick={() => setPwReset(null)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div className="modal-handle" />
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+              <KeyRound size={20} color="#D4AF37" />
+              <div style={{ fontSize: 17, fontWeight: 700, color: "#fff" }}>Reset Portal Password</div>
+            </div>
+            <input
+              type="text"
+              value={pwReset.pw}
+              onChange={e => setPwReset((r: { id: number; pw: string } | null) => r ? { ...r, pw: e.target.value } : r)}
+              placeholder="New password (min 4 characters)"
+              className="input"
+              style={{ marginBottom: 12 }}
+            />
+            <div style={{ display: "flex", gap: 10 }}>
+              <button className="btn-outline" onClick={() => setPwReset(null)}>Cancel</button>
+              <button className="btn-gold" disabled={pwSaving || !pwReset.pw || pwReset.pw.length < 4} onClick={handleResetPassword}>
+                {pwSaving ? "Saving..." : "Save Password"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <BottomTabs />
     </div>
   );
 }
 
-function RiderCard({ rider, expanded, onToggle, onStatus, onDelete }: any) {
+function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }: any) {
   const color = STATUS_COLOR[rider.status] ?? "#6B7280";
   const initial = rider.user?.name?.charAt(0)?.toUpperCase() ?? "?";
 
   return (
-    <div
-      style={{
-        marginBottom: 10, background: "#162236",
-        border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, overflow: "hidden",
-      }}
-    >
+    <div style={{ marginBottom: 10, background: "#162236", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, overflow: "hidden" }}>
       <div className="press-item" onClick={onToggle} style={{ padding: "14px 16px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {/* Avatar */}
           <div style={{
             width: 50, height: 50, borderRadius: 16,
             background: `linear-gradient(135deg, ${color}30, ${color}10)`,
@@ -221,47 +276,35 @@ function RiderCard({ rider, expanded, onToggle, onStatus, onDelete }: any) {
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
               <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{rider.user?.name ?? "Unknown"}</span>
               <span style={{
-                display: "inline-flex", alignItems: "center", gap: 3,
+                display: "inline-flex", alignItems: "center", gap: 4,
                 padding: "2px 8px", borderRadius: 20,
                 background: color + "18", color, fontSize: 10, fontWeight: 700,
-              }}>{STATUS_ICON[rider.status]} {STATUS_LABEL[rider.status] ?? rider.status}</span>
+              }}>
+                <StatusDot status={rider.status} />
+                {STATUS_LABEL[rider.status] ?? rider.status}
+              </span>
             </div>
             <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
               {rider.user?.phone ?? ""} · {rider.vehicleType}{rider.vehiclePlate ? ` · ${rider.vehiclePlate}` : ""}
             </div>
           </div>
 
-          <span style={{
-            color: "rgba(255,255,255,0.25)", fontSize: 20,
-            transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.2s",
-          }}>›</span>
+          <ChevronRight
+            size={18}
+            color="rgba(255,255,255,0.25)"
+            style={{ transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.2s", flexShrink: 0 }}
+          />
         </div>
       </div>
 
       {expanded && (
-        <div onClick={e => e.stopPropagation()} style={{
-          borderTop: "1px solid rgba(255,255,255,0.06)",
-          padding: "14px 16px 16px",
-        }}>
-          {/* Stats */}
+        <div onClick={e => e.stopPropagation()} style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "14px 16px 16px" }}>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-            <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>{rider.totalDeliveries ?? 0}</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Deliveries</div>
-            </div>
-            <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#D4AF37" }}>⭐ {rider.rating ?? "5.0"}</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Rating</div>
-            </div>
-            <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: rider.isVerified ? "#22C55E" : "#6B7280" }}>
-                {rider.isVerified ? "✓" : "–"}
-              </div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Verified</div>
-            </div>
+            <StatMini value={rider.totalDeliveries ?? 0} label="Deliveries" />
+            <StatMiniRating value={rider.rating ?? "5.0"} />
+            <StatMiniVerified verified={rider.isVerified} />
           </div>
 
-          {/* Status buttons */}
           <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.35)", letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 8 }}>Change Status</div>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             {STATUSES.map(s => (
@@ -274,21 +317,74 @@ function RiderCard({ rider, expanded, onToggle, onStatus, onDelete }: any) {
                   background: s === rider.status ? STATUS_COLOR[s] + "22" : "transparent",
                   color: s === rider.status ? STATUS_COLOR[s] : "rgba(255,255,255,0.4)",
                   fontSize: 11, fontWeight: 600, cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
                 }}
-              >{STATUS_ICON[s]} {STATUS_LABEL[s]}</button>
+              >
+                <StatusDot status={s} />
+                {STATUS_LABEL[s]}
+              </button>
             ))}
           </div>
 
-          <button
-            onClick={onDelete}
-            style={{
-              width: "100%", background: "rgba(239,68,68,0.08)",
-              border: "1px solid rgba(239,68,68,0.2)", color: "#f87171",
-              borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 600, cursor: "pointer",
-            }}
-          >Remove Rider</button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={onResetPw}
+              style={{
+                flex: 1, background: "rgba(212,175,55,0.08)",
+                border: "1px solid rgba(212,175,55,0.2)", color: "#D4AF37",
+                borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+              }}
+            >
+              <KeyRound size={14} />
+              Set Password
+            </button>
+            <button
+              onClick={onDelete}
+              style={{
+                flex: 1, background: "rgba(239,68,68,0.08)",
+                border: "1px solid rgba(239,68,68,0.2)", color: "#f87171",
+                borderRadius: 12, padding: "10px", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+              }}
+            >
+              <Trash2 size={14} />
+              Remove
+            </button>
+          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function StatMini({ value, label }: { value: any; label: string }) {
+  return (
+    <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>{value}</div>
+      <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>{label}</div>
+    </div>
+  );
+}
+
+function StatMiniRating({ value }: { value: string }) {
+  return (
+    <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: "#D4AF37", display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
+        <Star size={14} fill="#D4AF37" /> {value}
+      </div>
+      <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Rating</div>
+    </div>
+  );
+}
+
+function StatMiniVerified({ verified }: { verified: boolean }) {
+  return (
+    <div style={{ flex: 1, background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "8px 12px", textAlign: "center" }}>
+      <div style={{ fontSize: 18, fontWeight: 800, color: verified ? "#22C55E" : "#6B7280", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {verified ? <ShieldCheck size={20} color="#22C55E" /> : <span style={{ fontSize: 16 }}>–</span>}
+      </div>
+      <div style={{ fontSize: 10, color: "rgba(255,255,255,0.35)", marginTop: 2 }}>Verified</div>
     </div>
   );
 }

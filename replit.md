@@ -31,32 +31,35 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
 - Contact screen: Call & WhatsApp both show +20 12 00157302
 
 ### Admin Panel (Sea Gull Admin)
-- React web app at `/admin/` 
-- Login with password: `seagull-admin-2024` (can be changed via `ADMIN_PASSWORD` env var)
-- Dashboard: live stats (orders, riders, today's revenue)
-- Orders page: view all orders, update status step-by-step, assign riders to orders
-- Riders page: create rider accounts (name, phone, vehicle), delete riders, change status
+- React web app at `/admin/`
+- Login with email + password: `admin@seagull.com` / `SeaGull@Admin2025!` (changeable via `ADMIN_EMAIL`/`ADMIN_PASSWORD` env vars)
+- Dashboard: live stats (orders, riders, today's revenue) — all Lucide React icons, no emojis
+- Orders page: view all orders with status filters, update status step-by-step, assign riders
+- Riders page: create rider accounts (name, phone, vehicle, portal password), set/reset portal password, delete riders, change status
+- All icons are Lucide React — no emoji anywhere in the admin UI
 
-### Rider Dashboard
-- Accessible at `API_URL/rider` - a self-contained mobile web page
-- Rider enters their name and the Order ID assigned by admin → starts GPS tracking
-- Admin copies the rider dashboard URL from the Riders page and shares it with the rider
+### Rider Portal (`/rider`)
+- Separate login page at `/admin/rider` accessible to delivery agents
+- Rider logs in with their phone number + password set by admin
+- Rider dashboard shows: available orders to accept, active order with status update buttons, completed orders
+- Live GPS tracking via `navigator.geolocation.watchPosition()` — coordinates sent to `PATCH /api/rider/location`
+- Admin can see rider GPS coordinates (as Google Maps link) in the order detail page
+- Admin copies the rider portal URL from the Riders page header and shares with their agents
+- Rider portal has a distinct green theme (vs admin's gold/blue)
+
+### Rider API Routes (`/api/rider/...`)
+- `POST /api/rider/login` — phone + password auth, returns rider token
+- `GET /api/rider/me` — get rider info from token
+- `GET /api/rider/orders` — available + assigned orders
+- `POST /api/rider/orders/:id/accept` — claim an order (assigns rider, marks rider_assigned)
+- `PATCH /api/rider/orders/:id/status` — update order status (picked_up → on_the_way → delivered)
+- `PATCH /api/rider/location` — update GPS coordinates
+- `PATCH /api/rider/status` — go online/offline
 
 ### What Needs to Be Added for Full Production
 - Real menu data from the client (products, images, prices)
 - Real delivery coordinates (real branch addresses)
 - Payment gateway integration (Fawry, Vodafone Cash, InstaPay, Meeza)
-
-### Rider Dashboard Architecture
-The delivery tracking system works as follows:
-1. Express API server serves a web page at `/rider`
-2. Rider opens this URL in their smartphone browser
-3. They enter their name and the Order ID assigned to them
-4. Browser requests GPS permission and begins tracking via `navigator.geolocation.watchPosition()`
-5. Location updates are sent to the server via Socket.io every few seconds
-6. Server broadcasts to all subscribers of that order room
-7. Customer's Expo app receives updates and shows rider position on live tracking map
-8. Rider can also tap status buttons (On The Way / Near You / Delivered) to update order status
 
 ## Overview
 

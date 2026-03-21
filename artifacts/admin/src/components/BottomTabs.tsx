@@ -1,9 +1,10 @@
 import { useLocation } from "wouter";
+import { LayoutDashboard, ClipboardList, Bike } from "lucide-react";
 
 const TABS = [
-  { path: "/", icon: "⊞", label: "Dashboard" },
-  { path: "/orders", icon: "📋", label: "Orders" },
-  { path: "/riders", icon: "🏍️", label: "Riders" },
+  { path: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { path: "/orders", icon: ClipboardList, label: "Orders" },
+  { path: "/riders", icon: Bike, label: "Riders" },
 ];
 
 export default function BottomTabs() {
@@ -12,17 +13,23 @@ export default function BottomTabs() {
 
   return (
     <div className="tab-bar">
-      {TABS.map(tab => (
-        <button
-          key={tab.path}
-          className={`tab-item ${active === tab.path ? "active" : ""}`}
-          onClick={() => setLoc(tab.path)}
-          style={{ color: active === tab.path ? "var(--gold)" : "var(--text-muted)" }}
-        >
-          <span className="tab-icon">{tab.icon}</span>
-          <span className="tab-label">{tab.label}</span>
-        </button>
-      ))}
+      {TABS.map(tab => {
+        const Icon = tab.icon;
+        const isActive = active === tab.path;
+        return (
+          <button
+            key={tab.path}
+            className={`tab-item ${isActive ? "active" : ""}`}
+            onClick={() => setLoc(tab.path)}
+            style={{ color: isActive ? "var(--gold)" : "var(--text-muted)" }}
+          >
+            <span className="tab-icon">
+              <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+            </span>
+            <span className="tab-label">{tab.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

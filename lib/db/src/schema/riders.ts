@@ -29,6 +29,7 @@ export const ridersTable = pgTable("riders", {
   totalDeliveries: integer("total_deliveries").default(0),
   isVerified: boolean("is_verified").default(false),
   profileImageUrl: text("profile_image_url"),
+  loginPassword: text("login_password"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

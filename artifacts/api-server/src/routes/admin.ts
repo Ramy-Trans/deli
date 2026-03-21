@@ -13,8 +13,9 @@ import crypto from "crypto";
 
 const router = Router();
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "seagull-admin-2024";
-const ADMIN_TOKEN = "admin-" + crypto.createHash("sha256").update(ADMIN_PASSWORD).digest("hex").slice(0, 16);
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@seagull.com";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "SeaGull@Admin2025!";
+const ADMIN_TOKEN = "admin-" + crypto.createHash("sha256").update(ADMIN_EMAIL + ADMIN_PASSWORD).digest("hex").slice(0, 24);
 
 function requireAdmin(req: any, res: any, next: any) {
   const auth = req.headers.authorization;
@@ -25,9 +26,9 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 router.post("/login", (req, res) => {
-  const { password } = req.body;
-  if (password !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: "Invalid password" });
+  const { email, password } = req.body;
+  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Invalid email or password" });
   }
   res.json({ token: ADMIN_TOKEN });
 });
@@ -192,9 +193,21 @@ router.get("/riders", requireAdmin, async (req, res) => {
   }
 });
 
+router.patch("/riders/:id/password", requireAdmin, async (req, res) => {
+  try {
+    const { password } = req.body;
+    if (!password || password.length < 4) return res.status(400).json({ error: "Password must be at least 4 characters" });
+    await db.update(ridersTable).set({ loginPassword: password }).where(eq(ridersTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to update password" });
+  }
+});
+
 router.post("/riders", requireAdmin, async (req, res) => {
   try {
-    const { name, phone, vehicleType, vehiclePlate } = req.body;
+    const { name, phone, vehicleType, vehiclePlate, loginPassword } = req.body;
 
     if (!name || !phone) {
       return res.status(400).json({ error: "Name and phone are required" });
@@ -236,6 +249,7 @@ router.post("/riders", requireAdmin, async (req, res) => {
         vehiclePlate: vehiclePlate ?? "",
         status: "offline" as any,
         isVerified: true,
+        loginPassword: loginPassword ?? null,
       })
       .returning();
 

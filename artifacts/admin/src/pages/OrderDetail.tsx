@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { apiFetch } from "@/lib/api";
+import {
+  MapPin, Bike, ArrowRight, ChevronLeft, User, ExternalLink,
+} from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
   placed: "Placed", payment_pending: "Awaiting Payment", accepted: "Accepted",
@@ -69,23 +72,33 @@ export default function OrderDetailPage() {
   );
   if (!order) return (
     <div style={{ minHeight: "100vh", background: "#0A1628", padding: "56px 20px" }}>
-      <button className="back-btn" onClick={() => setLoc("/orders")}>‹</button>
+      <button className="back-btn" onClick={() => setLoc("/orders")}>
+        <ChevronLeft size={22} />
+      </button>
     </div>
   );
 
   const statusColor = STATUS_COLOR[order.status] ?? "#3B82F6";
   const nextStatuses = NEXT_STATUS[order.status] ?? [];
   const availableRiders = riders.filter(r => r.status === "available");
+  const assignedRider = order.rider;
+  const riderLat = assignedRider?.currentLatitude;
+  const riderLng = assignedRider?.currentLongitude;
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
       <div style={{
         background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)",
         padding: "52px 20px 20px",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="back-btn" onClick={() => setLoc("/orders")}>‹</button>
+          <button
+            className="back-btn"
+            onClick={() => setLoc("/orders")}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+          >
+            <ChevronLeft size={22} />
+          </button>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>{order.orderNumber}</div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>
@@ -101,7 +114,7 @@ export default function OrderDetailPage() {
       </div>
 
       <div className="page" style={{ padding: "14px 14px 0" }}>
-        {/* Customer card */}
+        {/* Customer */}
         <Section title="Customer">
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <div style={{
@@ -110,7 +123,9 @@ export default function OrderDetailPage() {
               border: "1px solid rgba(15,188,212,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 20, fontWeight: 800, color: "#fff",
-            }}>{(order.user?.name ?? "?").charAt(0).toUpperCase()}</div>
+            }}>
+              {(order.user?.name ?? "?").charAt(0).toUpperCase()}
+            </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.user?.name ?? "Unknown"}</div>
               <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>{order.user?.phone ?? ""}</div>
@@ -118,7 +133,7 @@ export default function OrderDetailPage() {
           </div>
           {order.deliveryAddress && (
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", gap: 8 }}>
-              <span style={{ fontSize: 16 }}>📍</span>
+              <MapPin size={16} color="rgba(255,255,255,0.4)" style={{ marginTop: 1, flexShrink: 0 }} />
               <div>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: 0.5, marginBottom: 3 }}>DELIVERY ADDRESS</div>
                 <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" }}>{order.deliveryAddress}</div>
@@ -127,7 +142,7 @@ export default function OrderDetailPage() {
           )}
         </Section>
 
-        {/* Items card */}
+        {/* Items */}
         <Section title="Order Items">
           {order.items?.map((item: any) => (
             <div key={item.id} style={{
@@ -154,25 +169,49 @@ export default function OrderDetailPage() {
           </div>
         </Section>
 
-        {/* Rider assignment */}
+        {/* Rider */}
         <Section title="Delivery Rider">
           {order.rider ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={{
-                width: 48, height: 48, borderRadius: 16, flexShrink: 0,
-                background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.25)",
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22,
-              }}>🛵</div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.rider.user?.name}</div>
-                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
-                  {order.rider.user?.phone} · {order.rider.vehicleType}
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{
+                  width: 48, height: 48, borderRadius: 16, flexShrink: 0,
+                  background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.25)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <Bike size={24} color="#22C55E" />
                 </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.rider.user?.name}</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
+                    {order.rider.user?.phone} · {order.rider.vehicleType}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowRiders(true)}
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "6px 12px", color: "rgba(255,255,255,0.5)", fontSize: 12, cursor: "pointer" }}
+                >Change</button>
               </div>
-              <button
-                onClick={() => setShowRiders(true)}
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "6px 12px", color: "rgba(255,255,255,0.5)", fontSize: 12, cursor: "pointer" }}
-              >Change</button>
+              {riderLat && riderLng && (
+                <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.3)", letterSpacing: 0.5, marginBottom: 6 }}>RIDER GPS LOCATION</div>
+                  <a
+                    href={`https://maps.google.com/?q=${riderLat},${riderLng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex", alignItems: "center", gap: 6,
+                      background: "rgba(15,188,212,0.1)", border: "1px solid rgba(15,188,212,0.25)",
+                      borderRadius: 10, padding: "7px 12px",
+                      color: "#0FBCD4", fontSize: 12, fontWeight: 600, textDecoration: "none",
+                    }}
+                  >
+                    <MapPin size={13} />
+                    {parseFloat(riderLat).toFixed(5)}, {parseFloat(riderLng).toFixed(5)}
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
+              )}
             </div>
           ) : (
             <button
@@ -181,8 +220,12 @@ export default function OrderDetailPage() {
                 width: "100%", padding: "14px", borderRadius: 14,
                 background: "rgba(212,175,55,0.08)", border: "1.5px dashed rgba(212,175,55,0.3)",
                 color: "#D4AF37", fontSize: 14, fontWeight: 600, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
               }}
-            >🛵 Assign a Rider</button>
+            >
+              <Bike size={18} />
+              Assign a Rider
+            </button>
           )}
         </Section>
 
@@ -200,7 +243,8 @@ export default function OrderDetailPage() {
                     display: "flex", alignItems: "center", gap: 8,
                     opacity: updating ? 0.5 : 1,
                   }}>
-                    <span style={{ fontSize: 18 }}>→</span> Move to: {STATUS_LABEL[s] ?? s}
+                    <ArrowRight size={16} />
+                    Move to: {STATUS_LABEL[s] ?? s}
                   </button>
                 );
               })}
@@ -228,27 +272,36 @@ export default function OrderDetailPage() {
                 key={rider.id}
                 className="press-item card-sm"
                 onClick={() => assignRider(rider.id)}
-                style={{
-                  marginBottom: 8, display: "flex", alignItems: "center", gap: 12,
-                  borderColor: order.riderId === rider.id ? "#22C55E" : "var(--border)",
-                }}
+                style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 12, borderColor: order.riderId === rider.id ? "#22C55E" : "var(--border)" }}
               >
                 <div style={{
                   width: 40, height: 40, borderRadius: 12, background: "#22C55E18",
                   border: "1px solid #22C55E30", display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 18, fontWeight: 700, color: "#fff",
-                }}>{rider.user?.name?.charAt(0) ?? "?"}</div>
+                }}>
+                  {rider.user?.name?.charAt(0) ?? "?"}
+                </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{rider.user?.name}</div>
                   <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{rider.vehicleType} · {rider.user?.phone}</div>
                 </div>
-                {order.riderId === rider.id && <span style={{ color: "#22C55E", fontSize: 20 }}>✓</span>}
+                {order.riderId === rider.id && <CheckSelected />}
               </div>
             ))}
             <button className="btn-outline" style={{ marginTop: 12 }} onClick={() => setShowRiders(false)}>Cancel</button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function CheckSelected() {
+  return (
+    <div style={{ width: 24, height: 24, borderRadius: 8, background: "#22C55E22", border: "1px solid #22C55E40", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
     </div>
   );
 }

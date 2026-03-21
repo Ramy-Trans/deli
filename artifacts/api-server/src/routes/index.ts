@@ -9,6 +9,7 @@ import branchesRouter from "./branches.js";
 import notificationsRouter from "./notifications.js";
 import couponsRouter from "./coupons.js";
 import adminRouter from "./admin.js";
+import riderRouter from "./rider.js";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use("/branches", branchesRouter);
 router.use("/notifications", notificationsRouter);
 router.use("/coupons", couponsRouter);
 router.use("/admin", adminRouter);
+router.use("/rider", riderRouter);
 
 export default router;

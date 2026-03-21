@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { apiFetch } from "@/lib/api";
 import BottomTabs from "@/components/BottomTabs";
+import {
+  Inbox, CreditCard, CheckCircle, ChefHat, Package, Truck, MapPin,
+  PartyPopper, ClipboardList, RefreshCw, Bike, ChevronRight,
+} from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
   placed: "Placed", payment_pending: "Awaiting Payment", accepted: "Accepted",
@@ -17,11 +21,26 @@ const STATUS_COLOR: Record<string, string> = {
   on_the_way: "#D4AF37", near_customer: "#F97316",
   delivered: "#22C55E", completed: "#22C55E", cancelled: "#EF4444",
 };
-const STATUS_ICON: Record<string, string> = {
-  placed: "📥", payment_pending: "💳", accepted: "✅",
-  preparing: "👨‍🍳", packed: "📦", on_the_way: "🛵",
-  near_customer: "📍", delivered: "🎉", completed: "✓", cancelled: "✕",
-};
+
+function StatusIcon({ status, size = 20, color }: { status: string; size?: number; color?: string }) {
+  const props = { size, color: color ?? STATUS_COLOR[status] ?? "#6B7280" };
+  switch (status) {
+    case "placed": return <Inbox {...props} />;
+    case "payment_pending": return <CreditCard {...props} />;
+    case "accepted": return <CheckCircle {...props} />;
+    case "preparing": return <ChefHat {...props} />;
+    case "packed": return <Package {...props} />;
+    case "waiting_rider": return <Bike {...props} />;
+    case "rider_assigned": return <Bike {...props} />;
+    case "picked_up": return <Truck {...props} />;
+    case "on_the_way": return <Truck {...props} />;
+    case "near_customer": return <MapPin {...props} />;
+    case "delivered": return <PartyPopper {...props} />;
+    case "completed": return <CheckCircle {...props} />;
+    case "cancelled": return <ClipboardList {...props} />;
+    default: return <ClipboardList {...props} />;
+  }
+}
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -53,7 +72,6 @@ export default function OrdersPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
-      {/* Header */}
       <div style={{
         background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 100%)",
         padding: "52px 20px 16px",
@@ -73,10 +91,10 @@ export default function OrdersPage() {
               display: "flex", alignItems: "center", gap: 6,
             }}
           >
-            {refreshing ? "⟳" : "↻"} Refresh
+            <RefreshCw size={13} style={{ animation: refreshing ? "spin 0.8s linear infinite" : "none" }} />
+            Refresh
           </button>
         </div>
-        {/* Filter bar */}
         <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, scrollbarWidth: "none" }}>
           {FILTERS.map(f => {
             const active = filter === f.key;
@@ -90,8 +108,7 @@ export default function OrdersPage() {
                   border: `1.5px solid ${active ? color : "rgba(255,255,255,0.12)"}`,
                   background: active ? color + "22" : "rgba(255,255,255,0.04)",
                   color: active ? color : "rgba(255,255,255,0.5)",
-                  fontSize: 12, fontWeight: 600, cursor: "pointer",
-                  transition: "all 0.15s",
+                  fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.15s",
                 }}
               >{f.label}</button>
             );
@@ -104,7 +121,7 @@ export default function OrdersPage() {
           <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner" /></div>
         ) : shown.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 20px", color: "rgba(255,255,255,0.3)" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
+            <ClipboardList size={52} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
             <div style={{ fontSize: 16, fontWeight: 600 }}>No orders found</div>
           </div>
         ) : (
@@ -114,28 +131,22 @@ export default function OrdersPage() {
         )}
       </div>
       <BottomTabs />
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }
 
 function OrderCard({ order, onTap }: { order: any; onTap: () => void }) {
   const color = STATUS_COLOR[order.status] ?? "#3B82F6";
-  const icon = STATUS_ICON[order.status] ?? "📋";
   const time = new Date(order.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" });
 
   return (
     <div
       className="press-item"
       onClick={onTap}
-      style={{
-        marginBottom: 10,
-        background: "#162236", border: "1px solid rgba(255,255,255,0.07)",
-        borderRadius: 18, overflow: "hidden",
-      }}
+      style={{ marginBottom: 10, background: "#162236", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, overflow: "hidden" }}
     >
-      {/* Status bar at top */}
       <div style={{ height: 3, background: color, opacity: 0.8 }} />
-
       <div style={{ padding: "14px 16px" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -143,8 +154,9 @@ function OrderCard({ order, onTap }: { order: any; onTap: () => void }) {
               width: 40, height: 40, borderRadius: 12,
               background: color + "18", border: `1px solid ${color}30`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 20,
-            }}>{icon}</div>
+            }}>
+              <StatusIcon status={order.status} size={20} color={color} />
+            </div>
             <div>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{order.orderNumber}</div>
               <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
@@ -170,8 +182,8 @@ function OrderCard({ order, onTap }: { order: any; onTap: () => void }) {
               {order.items?.length ?? 0} item{order.items?.length !== 1 ? "s" : ""}
             </span>
             {order.rider && (
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
-                · 🛵 {order.rider.user?.name}
+              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", display: "flex", alignItems: "center", gap: 3 }}>
+                · <Bike size={11} style={{ display: "inline" }} /> {order.rider.user?.name}
               </span>
             )}
           </div>
@@ -179,7 +191,7 @@ function OrderCard({ order, onTap }: { order: any; onTap: () => void }) {
             <span style={{ fontSize: 16, fontWeight: 800, color: "#D4AF37" }}>
               EGP {parseFloat(order.total).toFixed(0)}
             </span>
-            <span style={{ color: "rgba(255,255,255,0.25)", fontSize: 18 }}>›</span>
+            <ChevronRight size={18} color="rgba(255,255,255,0.25)" />
           </div>
         </div>
       </div>
