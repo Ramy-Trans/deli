@@ -1,29 +1,31 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
 import { apiFetch } from "@/lib/api";
-import { Navbar } from "./Dashboard";
-import { API } from "@/App";
+import { API } from "@/lib/api";
+import BottomTabs from "@/components/BottomTabs";
 
-const STATUS_COLORS: Record<string, string> = {
-  offline: "#6B7280", available: "#22C55E", delivering: "#F97316", on_break: "#F59E0B",
+const STATUS_COLOR: Record<string, string> = {
+  offline: "#6B7280", available: "#22C55E", busy: "#F97316",
 };
-const STATUS_LABELS: Record<string, string> = {
-  offline: "Offline", available: "Available", delivering: "Delivering", on_break: "On Break",
+const STATUS_LABEL: Record<string, string> = {
+  offline: "Offline", available: "Available", busy: "Busy",
 };
+
+const STATUSES = ["offline", "available", "busy"];
+
+const INITIAL_FORM = { name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "" };
 
 export default function RidersPage() {
-  const [, setLocation] = useLocation();
   const [riders, setRiders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "" });
+  const [form, setForm] = useState(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const load = () => {
     apiFetch("/api/admin/riders")
-      .then(setRiders)
-      .catch(() => {})
+      .then(setRiders).catch(() => {})
       .finally(() => setLoading(false));
   };
 
@@ -31,211 +33,181 @@ export default function RidersPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError("");
-    setSaving(true);
+    setFormError(""); setSaving(true);
     try {
-      await apiFetch("/api/admin/riders", {
-        method: "POST",
-        body: JSON.stringify(form),
-      });
-      setForm({ name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "" });
-      setShowCreate(false);
-      load();
-    } catch (err: any) {
-      setFormError(err.message);
-    }
+      await apiFetch("/api/admin/riders", { method: "POST", body: JSON.stringify(form) });
+      setForm(INITIAL_FORM); setShowCreate(false); load();
+    } catch (err: any) { setFormError(err.message); }
     setSaving(false);
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to remove this rider?")) return;
-    await apiFetch(`/api/admin/riders/${id}`, { method: "DELETE" });
+    if (!confirm("Remove this rider?")) return;
+    await apiFetch(`/api/admin/riders/${id}`, { method: "DELETE" }).catch(() => {});
     load();
   };
 
-  const handleStatusChange = async (id: number, status: string) => {
-    await apiFetch(`/api/admin/riders/${id}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    });
+  const handleStatus = async (id: number, status: string) => {
+    await apiFetch(`/api/admin/riders/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }).catch(() => {});
     load();
   };
 
-  const riderDashboardUrl = `${API}/rider`;
-
-  const handleLogout = () => {
-    localStorage.removeItem("admin_token");
-    setLocation("/login");
-  };
+  const riderUrl = `${API}/rider`;
 
   return (
-    <div className="min-h-screen" style={{ background: "#0D1B2A" }}>
-      <Navbar onLogout={handleLogout} active="/riders" />
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Delivery Riders</h1>
-            <p className="text-blue-300 text-sm mt-1">{riders.length} rider{riders.length !== 1 ? "s" : ""} registered</p>
-          </div>
+    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
+      {/* Header */}
+      <div className="header-gradient">
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#fff" }}>Riders</div>
           <button
             onClick={() => setShowCreate(true)}
-            className="px-4 py-2 rounded-xl text-sm font-bold transition-opacity hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, #D4AF37, #F0D060)", color: "#0D1B2A" }}
-          >
-            + Add Rider
-          </button>
+            style={{
+              background: "linear-gradient(135deg, #D4AF37, #F0D060)", color: "#0A1628",
+              fontWeight: 700, border: "none", borderRadius: 20, padding: "7px 16px", fontSize: 13, cursor: "pointer",
+            }}
+          >+ Add Rider</button>
         </div>
-
-        <div className="mb-6 p-4 rounded-2xl border border-blue-400/20" style={{ background: "rgba(59,130,246,0.08)" }}>
-          <div className="text-blue-300 text-xs font-semibold mb-1">RIDER DASHBOARD LINK</div>
-          <div className="flex items-center gap-3">
-            <span className="text-white text-sm font-mono break-all">{riderDashboardUrl}</span>
+        {/* Rider dashboard link */}
+        <div style={{ background: "rgba(15,188,212,0.1)", borderRadius: 12, padding: "10px 14px", border: "1px solid rgba(15,188,212,0.2)" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--aqua)", letterSpacing: 0.5, marginBottom: 4 }}>RIDER DASHBOARD LINK</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ flex: 1, fontSize: 11, color: "rgba(255,255,255,0.7)", fontFamily: "monospace", wordBreak: "break-all" }}>{riderUrl}</div>
             <button
-              onClick={() => navigator.clipboard.writeText(riderDashboardUrl)}
-              className="shrink-0 px-3 py-1 rounded-lg bg-blue-500/20 text-blue-300 text-xs hover:bg-blue-500/30 transition-colors"
-            >
-              Copy
-            </button>
+              onClick={() => navigator.clipboard.writeText(riderUrl)}
+              style={{ background: "rgba(15,188,212,0.2)", border: "none", borderRadius: 8, padding: "4px 10px", color: "var(--aqua)", fontSize: 11, cursor: "pointer", flexShrink: 0 }}
+            >Copy</button>
           </div>
-          <div className="text-blue-400 text-xs mt-2">Share this link with riders. They open it on their phone browser to start GPS tracking.</div>
         </div>
+      </div>
 
-        {showCreate && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.7)" }}>
-            <div className="w-full max-w-md rounded-2xl border border-white/20 p-6" style={{ background: "#1A3A5C" }}>
-              <h2 className="text-white font-bold text-lg mb-4">Add New Rider</h2>
-              <form onSubmit={handleCreate} className="space-y-4">
-                <div>
-                  <label className="text-blue-300 text-sm mb-1 block">Full Name *</label>
-                  <input
-                    value={form.name}
-                    onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                    placeholder="Ahmed Mohamed"
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-blue-300 text-sm mb-1 block">Phone Number *</label>
-                  <input
-                    value={form.phone}
-                    onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-                    placeholder="+201234567890"
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-blue-300 text-sm mb-1 block">Vehicle Type</label>
-                  <select
-                    value={form.vehicleType}
-                    onChange={e => setForm(f => ({ ...f, vehicleType: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                  >
-                    <option value="motorcycle">Motorcycle</option>
-                    <option value="bicycle">Bicycle</option>
-                    <option value="car">Car</option>
-                    <option value="scooter">Scooter</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-blue-300 text-sm mb-1 block">Vehicle Plate</label>
-                  <input
-                    value={form.vehiclePlate}
-                    onChange={e => setForm(f => ({ ...f, vehiclePlate: e.target.value }))}
-                    placeholder="ABC 1234"
-                    className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/30 focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                  />
-                </div>
-                {formError && (
-                  <div className="px-4 py-2 bg-red-500/20 border border-red-400/30 rounded-xl text-red-300 text-sm">{formError}</div>
-                )}
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => { setShowCreate(false); setFormError(""); }}
-                    className="flex-1 py-3 rounded-xl border border-white/20 text-blue-300 hover:text-white transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="flex-1 py-3 rounded-xl font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
-                    style={{ background: "linear-gradient(135deg, #D4AF37, #F0D060)", color: "#0D1B2A" }}
-                  >
-                    {saving ? "Creating..." : "Create Rider"}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
+      <div className="page" style={{ padding: 14 }}>
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="w-8 h-8 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+          <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner" /></div>
+        ) : riders.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "60px 20px" }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>🏍️</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 6 }}>No Riders Yet</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)" }}>Tap "Add Rider" to create your first delivery agent</div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {riders.map(rider => (
-              <div key={rider.id} className="rounded-2xl border border-white/10 p-4" style={{ background: "rgba(255,255,255,0.04)" }}>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-bold text-white"
-                      style={{ background: "rgba(255,255,255,0.1)" }}>
-                      {rider.user?.name?.charAt(0) ?? "?"}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-white font-bold">{rider.user?.name ?? "Unknown"}</span>
-                        <span
-                          className="px-2 py-0.5 rounded-full text-xs font-medium"
-                          style={{ background: (STATUS_COLORS[rider.status] ?? "#6B7280") + "25", color: STATUS_COLORS[rider.status] ?? "#6B7280" }}
-                        >
-                          {STATUS_LABELS[rider.status] ?? rider.status}
-                        </span>
-                      </div>
-                      <div className="text-blue-300 text-sm">{rider.user?.phone ?? ""}</div>
-                      <div className="text-blue-400 text-xs">🏍️ {rider.vehicleType} {rider.vehiclePlate ? `· ${rider.vehiclePlate}` : ""}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={rider.status}
-                      onChange={e => handleStatusChange(rider.id, e.target.value)}
-                      onClick={e => e.stopPropagation()}
-                      className="px-3 py-1.5 rounded-lg text-xs border border-white/20 text-white focus:outline-none"
-                      style={{ background: "#1A3A5C" }}
-                    >
-                      <option value="offline">Offline</option>
-                      <option value="available">Available</option>
-                      <option value="delivering">Delivering</option>
-                      <option value="on_break">On Break</option>
-                    </select>
-                    <button
-                      onClick={() => handleDelete(rider.id)}
-                      className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors text-sm"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-3 pt-3 border-t border-white/10 flex items-center gap-4 text-xs text-blue-400">
-                  <span>⭐ {rider.rating}</span>
-                  <span>📦 {rider.totalDeliveries} deliveries</span>
-                  {rider.isVerified && <span className="text-green-400">✓ Verified</span>}
-                </div>
-              </div>
-            ))}
-            {riders.length === 0 && (
-              <div className="text-center py-20 text-blue-400">
-                No riders yet. Click "Add Rider" to create your first delivery agent.
-              </div>
-            )}
-          </div>
+          riders.map(rider => (
+            <RiderCard
+              key={rider.id}
+              rider={rider}
+              expanded={expandedId === rider.id}
+              onToggle={() => setExpandedId(expandedId === rider.id ? null : rider.id)}
+              onStatusChange={(s) => handleStatus(rider.id, s)}
+              onDelete={() => handleDelete(rider.id)}
+            />
+          ))
         )}
       </div>
+
+      {/* Create Sheet */}
+      {showCreate && (
+        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div className="modal-handle" />
+            <div style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 20 }}>Add New Rider</div>
+            <form onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div>
+                <label className="form-label">Full Name *</label>
+                <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                  placeholder="Ahmed Mohamed" className="input" required />
+              </div>
+              <div>
+                <label className="form-label">Phone Number *</label>
+                <input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
+                  placeholder="+201234567890" className="input" required />
+              </div>
+              <div>
+                <label className="form-label">Vehicle Type</label>
+                <select value={form.vehicleType} onChange={e => setForm(f => ({ ...f, vehicleType: e.target.value }))}
+                  className="input" style={{ appearance: "none" }}>
+                  <option value="motorcycle">Motorcycle</option>
+                  <option value="bicycle">Bicycle</option>
+                  <option value="car">Car</option>
+                  <option value="scooter">Scooter</option>
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Vehicle Plate</label>
+                <input value={form.vehiclePlate} onChange={e => setForm(f => ({ ...f, vehiclePlate: e.target.value }))}
+                  placeholder="ABC 1234" className="input" />
+              </div>
+              {formError && (
+                <div style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 10, padding: "10px 14px", color: "#f87171", fontSize: 13 }}>
+                  {formError}
+                </div>
+              )}
+              <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+                <button type="button" className="btn-outline" style={{ padding: "13px" }} onClick={() => { setShowCreate(false); setFormError(""); }}>Cancel</button>
+                <button type="submit" className="btn-gold" disabled={saving}>{saving ? "Creating..." : "Create Rider"}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <BottomTabs />
+    </div>
+  );
+}
+
+function RiderCard({ rider, expanded, onToggle, onStatusChange, onDelete }: any) {
+  const color = STATUS_COLOR[rider.status] ?? "#6B7280";
+  return (
+    <div className="card press-item" onClick={onToggle} style={{ marginBottom: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{
+          width: 48, height: 48, borderRadius: 24,
+          background: `${color}20`, border: `1.5px solid ${color}40`,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: 22, fontWeight: 800, color: "#fff", flexShrink: 0,
+        }}>
+          {rider.user?.name?.charAt(0) ?? "?"}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{rider.user?.name ?? "Unknown"}</span>
+            <span className="pill" style={{ background: color + "20", color }}>{STATUS_LABEL[rider.status] ?? rider.status}</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{rider.user?.phone ?? ""}</div>
+          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1 }}>🏍️ {rider.vehicleType}{rider.vehiclePlate ? ` · ${rider.vehiclePlate}` : ""}</div>
+        </div>
+        <span style={{ color: "var(--text-muted)", fontSize: 18, transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.2s" }}>›</span>
+      </div>
+
+      {expanded && (
+        <div onClick={e => e.stopPropagation()} style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", width: "100%", marginBottom: 6 }}>Change Status:</div>
+            {STATUSES.map(s => (
+              <button
+                key={s}
+                onClick={() => onStatusChange(s)}
+                style={{
+                  border: `1px solid ${s === rider.status ? STATUS_COLOR[s] : "rgba(255,255,255,0.15)"}`,
+                  background: s === rider.status ? STATUS_COLOR[s] + "20" : "transparent",
+                  color: s === rider.status ? STATUS_COLOR[s] : "rgba(255,255,255,0.6)",
+                  borderRadius: 20, padding: "5px 12px", fontSize: 11, fontWeight: 600, cursor: "pointer",
+                }}
+              >{STATUS_LABEL[s]}</button>
+            ))}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              ⭐ {rider.rating} · 📦 {rider.totalDeliveries} deliveries
+              {rider.isVerified ? " · ✅ Verified" : ""}
+            </div>
+            <button
+              onClick={onDelete}
+              style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#f87171", borderRadius: 8, padding: "5px 12px", fontSize: 12, cursor: "pointer" }}
+            >Remove</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

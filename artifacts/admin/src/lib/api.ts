@@ -1,6 +1,6 @@
 export const API = `https://${import.meta.env.VITE_DOMAIN ?? window.location.host}`;
 
-export function getAdminToken() {
+export function getToken() {
   return localStorage.getItem("admin_token") ?? "";
 }
 
@@ -9,7 +9,7 @@ export async function apiFetch(path: string, options?: RequestInit) {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${getAdminToken()}`,
+      Authorization: `Bearer ${getToken()}`,
       ...(options?.headers ?? {}),
     },
   });
