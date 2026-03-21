@@ -18,13 +18,29 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
   - Order History (links to orders tab)
   - Payment Methods (Visa/Meeza demo cards + other methods)
   - Promo Codes (WELCOME20, SEAGULL50, FREEDEL)
-  - Language (English active, others coming soon)
+  - Language (English, Arabic, French, German — all fully functional with translations)
   - Notifications (push/email toggles)
   - Help Center (FAQ accordion by category)
   - Contact Us (Call, WhatsApp, Email + message form)
   - About Sea Gull (story, values, awards, social links)
   - Dark Mode toggle
 - Egypt payment methods: Cash, Visa/Mastercard, Meeza, Fawry, Vodafone Cash, InstaPay
+- Sign out properly redirects to auth screen (useEffect in profile + router.replace)
+- Delete Account: full flow (DELETE /api/users/me + profile button with confirmation)
+- i18n: LanguageContext with full EN/AR/FR/DE translations applied app-wide
+- Contact screen: Call & WhatsApp both show +20 12 00157302
+
+### Admin Panel (Sea Gull Admin)
+- React web app at `/admin/` 
+- Login with password: `seagull-admin-2024` (can be changed via `ADMIN_PASSWORD` env var)
+- Dashboard: live stats (orders, riders, today's revenue)
+- Orders page: view all orders, update status step-by-step, assign riders to orders
+- Riders page: create rider accounts (name, phone, vehicle), delete riders, change status
+
+### Rider Dashboard
+- Accessible at `API_URL/rider` - a self-contained mobile web page
+- Rider enters their name and the Order ID assigned by admin → starts GPS tracking
+- Admin copies the rider dashboard URL from the Riders page and shares it with the rider
 
 ### What Needs to Be Added for Full Production
 - Real menu data from the client (products, images, prices)

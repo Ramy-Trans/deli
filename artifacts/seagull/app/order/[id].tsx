@@ -18,7 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import TrackingMap from "@/components/TrackingMap";
 import { LinearGradient } from "expo-linear-gradient";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 const STATUS_CONFIG: Record<string, { label: string; icon: string; color: string; desc: string }> = {
   payment_pending: { label: "Payment Pending", icon: "credit-card-clock", color: "#F59E0B", desc: "Waiting for payment confirmation" },

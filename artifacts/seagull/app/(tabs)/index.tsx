@@ -5,13 +5,13 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  Image,
   Dimensions,
   FlatList,
   TextInput,
   Platform,
   ActivityIndicator,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
@@ -169,26 +169,13 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
         style={[styles.productCard, { backgroundColor: colors.surface }]}
       >
         <View style={styles.productImageContainer}>
-          {product.imageUrl ? (
-            <Image
-              source={{ uri: product.imageUrl }}
-              style={styles.productImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View
-              style={[
-                styles.productImagePlaceholder,
-                { backgroundColor: colors.surfaceSecondary },
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="fish"
-                size={40}
-                color={colors.textMuted}
-              />
-            </View>
-          )}
+          <Image
+            source={{ uri: product.imageUrl ?? "" }}
+            style={styles.productImage}
+            contentFit="cover"
+            transition={300}
+            placeholder={{ color: colors.surfaceSecondary ?? "#1a2a3a" }}
+          />
           {product.isBestSeller && (
             <View style={[styles.productBadge, { backgroundColor: colors.gold }]}>
               <Text style={styles.productBadgeText}>Best Seller</Text>
@@ -297,7 +284,7 @@ export default function HomeScreen() {
             <Image
               source={require("@/assets/images/logo.png")}
               style={styles.logo}
-              resizeMode="contain"
+              contentFit="contain"
             />
             <View>
               <Text style={styles.headerGreeting}>
@@ -749,6 +736,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     marginBottom: 6,
     lineHeight: 18,
+    height: 36,
   },
   productMeta: {
     flexDirection: "row",

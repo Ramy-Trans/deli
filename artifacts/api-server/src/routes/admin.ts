@@ -1,0 +1,288 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import {
+  usersTable,
+  ridersTable,
+  ordersTable,
+  orderItemsTable,
+  branchesTable,
+  orderStatusHistoryTable,
+} from "@workspace/db/schema";
+import { eq, desc, count, sum, gte, and } from "drizzle-orm";
+import crypto from "crypto";
+
+const router = Router();
+
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "seagull-admin-2024";
+const ADMIN_TOKEN = "admin-" + crypto.createHash("sha256").update(ADMIN_PASSWORD).digest("hex").slice(0, 16);
+
+function requireAdmin(req: any, res: any, next: any) {
+  const auth = req.headers.authorization;
+  if (auth !== `Bearer ${ADMIN_TOKEN}`) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+router.post("/login", (req, res) => {
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: "Invalid password" });
+  }
+  res.json({ token: ADMIN_TOKEN });
+});
+
+router.get("/stats", requireAdmin, async (req, res) => {
+  try {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const [totalOrdersRow] = await db.select({ count: count() }).from(ordersTable);
+    const [todayOrdersRow] = await db
+      .select({ count: count() })
+      .from(ordersTable)
+      .where(gte(ordersTable.createdAt, startOfDay));
+
+    const [todayRevenueRow] = await db
+      .select({ total: sum(ordersTable.total) })
+      .from(ordersTable)
+      .where(gte(ordersTable.createdAt, startOfDay));
+
+    const [activeRidersRow] = await db
+      .select({ count: count() })
+      .from(ridersTable)
+      .where(eq(ridersTable.status, "available" as any));
+
+    const [onlineRidersRow] = await db
+      .select({ count: count() })
+      .from(ridersTable)
+      .where(eq(ridersTable.status, "busy" as any));
+
+    const [totalRidersRow] = await db.select({ count: count() }).from(ridersTable);
+
+    res.json({
+      totalOrders: Number(totalOrdersRow.count),
+      todayOrders: Number(todayOrdersRow.count),
+      todayRevenue: Number(todayRevenueRow.total ?? 0),
+      availableRiders: Number(activeRidersRow.count),
+      deliveringRiders: Number(onlineRidersRow.count),
+      totalRiders: Number(totalRidersRow.count),
+    });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch stats" });
+  }
+});
+
+router.get("/orders", requireAdmin, async (req, res) => {
+  try {
+    const orders = await db
+      .select()
+      .from(ordersTable)
+      .orderBy(desc(ordersTable.createdAt))
+      .limit(100);
+
+    const enriched = await Promise.all(
+      orders.map(async (order) => {
+        const items = await db
+          .select()
+          .from(orderItemsTable)
+          .where(eq(orderItemsTable.orderId, order.id));
+
+        const [user] = await db
+          .select({ id: usersTable.id, name: usersTable.name, phone: usersTable.phone })
+          .from(usersTable)
+          .where(eq(usersTable.id, order.userId))
+          .limit(1);
+
+        let rider = null;
+        if (order.riderId) {
+          const [riderRow] = await db
+            .select()
+            .from(ridersTable)
+            .where(eq(ridersTable.id, order.riderId))
+            .limit(1);
+          if (riderRow) {
+            const [riderUser] = await db
+              .select({ name: usersTable.name, phone: usersTable.phone })
+              .from(usersTable)
+              .where(eq(usersTable.id, riderRow.userId))
+              .limit(1);
+            rider = { ...riderRow, user: riderUser };
+          }
+        }
+
+        return { ...order, items, user, rider };
+      })
+    );
+
+    res.json(enriched);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch orders" });
+  }
+});
+
+router.patch("/orders/:id/status", requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const orderId = Number(req.params.id);
+
+    await db
+      .update(ordersTable)
+      .set({ status: status as any, updatedAt: new Date() })
+      .where(eq(ordersTable.id, orderId));
+
+    await db.insert(orderStatusHistoryTable).values({
+      orderId,
+      status: status as any,
+      note: "Updated by admin",
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to update order status" });
+  }
+});
+
+router.patch("/orders/:id/assign-rider", requireAdmin, async (req, res) => {
+  try {
+    const { riderId } = req.body;
+    const orderId = Number(req.params.id);
+
+    await db
+      .update(ordersTable)
+      .set({ riderId: riderId as any, updatedAt: new Date() })
+      .where(eq(ordersTable.id, orderId));
+
+    if (riderId) {
+      await db
+        .update(ridersTable)
+        .set({ status: "busy" as any })
+        .where(eq(ridersTable.id, riderId));
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to assign rider" });
+  }
+});
+
+router.get("/riders", requireAdmin, async (req, res) => {
+  try {
+    const riders = await db.select().from(ridersTable).orderBy(desc(ridersTable.createdAt));
+
+    const enriched = await Promise.all(
+      riders.map(async (rider) => {
+        const [user] = await db
+          .select()
+          .from(usersTable)
+          .where(eq(usersTable.id, rider.userId))
+          .limit(1);
+        return { ...rider, user };
+      })
+    );
+
+    res.json(enriched);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch riders" });
+  }
+});
+
+router.post("/riders", requireAdmin, async (req, res) => {
+  try {
+    const { name, phone, vehicleType, vehiclePlate } = req.body;
+
+    if (!name || !phone) {
+      return res.status(400).json({ error: "Name and phone are required" });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.phone, phone))
+      .limit(1);
+
+    let userId: number;
+    if (existing) {
+      userId = existing.id;
+      await db.update(usersTable).set({ role: "rider" as any }).where(eq(usersTable.id, userId));
+    } else {
+      const [newUser] = await db
+        .insert(usersTable)
+        .values({ name, phone, role: "rider" as any })
+        .returning({ id: usersTable.id });
+      userId = newUser.id;
+    }
+
+    const existingRider = await db
+      .select()
+      .from(ridersTable)
+      .where(eq(ridersTable.userId, userId))
+      .limit(1);
+
+    if (existingRider.length > 0) {
+      return res.status(409).json({ error: "This phone number is already registered as a rider" });
+    }
+
+    const [rider] = await db
+      .insert(ridersTable)
+      .values({
+        userId,
+        vehicleType: vehicleType ?? "motorcycle",
+        vehiclePlate: vehiclePlate ?? "",
+        status: "offline" as any,
+        isVerified: true,
+      })
+      .returning();
+
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    res.status(201).json({ ...rider, user });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to create rider" });
+  }
+});
+
+router.patch("/riders/:id/status", requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    await db
+      .update(ridersTable)
+      .set({ status: status as any })
+      .where(eq(ridersTable.id, Number(req.params.id)));
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to update rider status" });
+  }
+});
+
+router.delete("/riders/:id", requireAdmin, async (req, res) => {
+  try {
+    const [rider] = await db
+      .select()
+      .from(ridersTable)
+      .where(eq(ridersTable.id, Number(req.params.id)))
+      .limit(1);
+
+    if (!rider) return res.status(404).json({ error: "Rider not found" });
+
+    await db.delete(ridersTable).where(eq(ridersTable.id, Number(req.params.id)));
+
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to delete rider" });
+  }
+});
+
+export default router;

@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 const DEMO_CODES = [
   { code: "WELCOME20", description: "20% off your first order", type: "percentage", value: 20, minOrder: 100, maxDiscount: 100, expires: "2026-12-31" },
