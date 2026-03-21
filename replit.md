@@ -18,17 +18,13 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
   - Order History (links to orders tab)
   - Payment Methods (Visa/Meeza demo cards + other methods)
   - Promo Codes (WELCOME20, SEAGULL50, FREEDEL)
-  - Language (English, Arabic, French, German — all fully functional with translations)
+  - Language (English active, others coming soon)
   - Notifications (push/email toggles)
   - Help Center (FAQ accordion by category)
   - Contact Us (Call, WhatsApp, Email + message form)
   - About Sea Gull (story, values, awards, social links)
   - Dark Mode toggle
 - Egypt payment methods: Cash, Visa/Mastercard, Meeza, Fawry, Vodafone Cash, InstaPay
-- Sign out properly redirects to auth screen (useEffect in profile + router.replace)
-- Delete Account: full flow (DELETE /api/users/me + profile button with confirmation)
-- i18n: LanguageContext with full EN/AR/FR/DE translations applied app-wide
-- Contact screen: Call & WhatsApp both show +20 12 00157302
 
 ### Admin Panel (Sea Gull Admin)
 - React web app at `/admin/` 

@@ -11,12 +11,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
 
 interface MenuItemProps {
   icon: React.ReactNode;
@@ -56,51 +55,19 @@ function MenuItem({ icon, label, value, onPress, rightElement, color }: MenuItem
   );
 }
 
-const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-
 export default function ProfileScreen() {
   const { colors, isDark, toggleTheme } = useTheme();
-  const { user, token, isAuthenticated, logout } = useAuth();
-  const { t, lang } = useLanguage();
+  const { user, isAuthenticated, logout } = useAuth();
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
   const handleLogout = () => {
-    Alert.alert(t.signOut, "Are you sure you want to sign out?", [
-      { text: t.cancel, style: "cancel" },
+    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: t.signOut,
+        text: "Sign Out",
         style: "destructive",
-        onPress: async () => {
-          await logout();
-          router.replace("/auth");
-        },
-      },
-    ]);
-  };
-
-  const handleDeleteAccount = () => {
-    Alert.alert(t.deleteAccountTitle, t.deleteAccountMsg, [
-      { text: t.cancel, style: "cancel" },
-      {
-        text: t.deleteAccountConfirm,
-        style: "destructive",
-        onPress: async () => {
-          try {
-            const res = await fetch(`${API_URL}/api/users/me`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            if (res.ok) {
-              await logout();
-              router.replace("/auth");
-            } else {
-              Alert.alert("Error", "Failed to delete account. Please try again.");
-            }
-          } catch {
-            Alert.alert("Error", "Something went wrong. Please try again.");
-          }
-        },
+        onPress: logout,
       },
     ]);
   };
@@ -248,8 +215,8 @@ export default function ProfileScreen() {
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="language" size={18} color={colors.primary} />}
-              label={t.language}
-              value={["English","العربية","Français","Deutsch"][["en","ar","fr","de"].indexOf(lang)] ?? "English"}
+              label="Language"
+              value="English"
               onPress={() => router.push("/settings/language")}
               color={colors.primary}
             />
@@ -292,9 +259,9 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Sign Out + Delete Account */}
+        {/* Logout */}
         {isAuthenticated && (
-          <View style={[styles.section, { marginTop: 4, gap: 10 }]}>
+          <View style={[styles.section, { marginTop: 4 }]}>
             <Pressable
               onPress={handleLogout}
               style={({ pressed }) => [
@@ -303,23 +270,13 @@ export default function ProfileScreen() {
               ]}
             >
               <Ionicons name="log-out-outline" size={20} color="#E8604C" />
-              <Text style={styles.logoutText}>{t.signOut}</Text>
-            </Pressable>
-            <Pressable
-              onPress={handleDeleteAccount}
-              style={({ pressed }) => [
-                styles.deleteButton,
-                { backgroundColor: `#7F1D1D${pressed ? "40" : "20"}`, borderColor: `#EF444460` },
-              ]}
-            >
-              <MaterialCommunityIcons name="delete-forever-outline" size={20} color="#EF4444" />
-              <Text style={styles.deleteText}>{t.deleteAccount}</Text>
+              <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
           </View>
         )}
 
         <Text style={[styles.version, { color: colors.textMuted }]}>
-          {t.version}
+          Sea Gull Restaurants v1.0
         </Text>
       </ScrollView>
     </View>
@@ -470,20 +427,6 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     color: "#E8604C",
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 15,
-  },
-  deleteButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    padding: 16,
-    gap: 10,
-    borderWidth: 1,
-  },
-  deleteText: {
-    color: "#EF4444",
     fontFamily: "Inter_600SemiBold",
     fontSize: 15,
   },

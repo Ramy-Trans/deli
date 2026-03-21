@@ -45,9 +45,8 @@ export default function FavoritesScreen() {
       productId: product.id,
       productName: product.name,
       productImage: product.imageUrl,
-      price: parseFloat(product.discountedPrice ?? product.price),
+      unitPrice: parseFloat(product.discountedPrice ?? product.price),
       quantity: 1,
-      addOns: [],
     });
     Alert.alert("Added!", `${product.name} added to cart`);
   };

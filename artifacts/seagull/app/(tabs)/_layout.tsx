@@ -174,12 +174,8 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  try {
-    if (isLiquidGlassAvailable()) {
-      return <NativeTabLayout />;
-    }
-  } catch {
-    // expo-glass-effect not available in this Expo Go build
+  if (isLiquidGlassAvailable()) {
+    return <NativeTabLayout />;
   }
   return <ClassicTabLayout />;
 }

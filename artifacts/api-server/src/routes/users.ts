@@ -62,19 +62,6 @@ router.patch("/me", async (req, res) => {
   }
 });
 
-router.delete("/me", async (req, res) => {
-  try {
-    const userId = getUserIdFromToken(req);
-    if (!userId) return res.status(401).json({ error: "Unauthorized" });
-
-    await db.delete(usersTable).where(eq(usersTable.id, userId));
-    res.json({ success: true, message: "Account deleted successfully" });
-  } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to delete account" });
-  }
-});
-
 router.get("/addresses", async (req, res) => {
   try {
     const userId = getUserIdFromToken(req);

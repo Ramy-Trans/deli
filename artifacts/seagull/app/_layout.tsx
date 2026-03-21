@@ -20,7 +20,6 @@ import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { FavoritesProvider } from "@/context/FavoritesContext";
-import { LanguageProvider } from "@/context/LanguageContext";
 
 setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 
@@ -96,7 +95,6 @@ export default function RootLayout() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <LanguageProvider>
             <AuthProvider>
               <FavoritesProvider>
                 <CartProvider>
@@ -108,7 +106,6 @@ export default function RootLayout() {
                 </CartProvider>
               </FavoritesProvider>
             </AuthProvider>
-            </LanguageProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </ErrorBoundary>
