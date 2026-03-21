@@ -19,82 +19,152 @@ export default function LoginPage() {
         headers: { Authorization: "" },
       });
       localStorage.setItem("admin_token", data.token);
-      setLoc("/");
+      window.location.href = window.location.pathname.replace(/\/login.*/, "/");
     } catch {
-      setError("Wrong password. Please try again.");
+      setError("Incorrect password. Please try again.");
     }
     setLoading(false);
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--navy-deep)", display: "flex", flexDirection: "column" }}>
-      {/* Header gradient */}
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(160deg, #060f1f 0%, #0a1628 40%, #0e2040 100%)",
+      display: "flex",
+      flexDirection: "column",
+    }}>
+      {/* Top wave decoration */}
       <div style={{
-        background: "linear-gradient(160deg, #0A1628 0%, #1A6FA8 60%, #0FBCD4 100%)",
-        padding: "64px 24px 48px",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 16,
+        position: "absolute", top: 0, left: 0, right: 0,
+        height: 340,
+        background: "linear-gradient(135deg, #0A1628 0%, #1A6FA8 60%, #0FBCD4 100%)",
+        borderRadius: "0 0 48px 48px",
+        overflow: "hidden",
       }}>
         <div style={{
-          width: 88, height: 88,
-          borderRadius: 28,
-          background: "linear-gradient(135deg, rgba(212,175,55,0.3), rgba(212,175,55,0.1))",
-          border: "2px solid rgba(212,175,55,0.4)",
+          position: "absolute", inset: 0,
+          backgroundImage: "radial-gradient(circle at 80% 20%, rgba(212,175,55,0.15) 0%, transparent 60%)",
+        }} />
+      </div>
+
+      {/* Logo section */}
+      <div style={{
+        position: "relative", zIndex: 1,
+        display: "flex", flexDirection: "column", alignItems: "center",
+        paddingTop: 70, paddingBottom: 0, gap: 14,
+      }}>
+        <div style={{
+          width: 100, height: 100, borderRadius: 32,
+          background: "rgba(255,255,255,0.12)",
+          backdropFilter: "blur(12px)",
+          border: "2px solid rgba(212,175,55,0.5)",
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 40,
-        }}>🦅</div>
+          boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+          overflow: "hidden",
+        }}>
+          <img src="/admin/logo.png" alt="Seagull" style={{ width: 70, height: 70, objectFit: "contain" }} />
+        </div>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 26, fontWeight: 800, color: "#fff", letterSpacing: -0.5 }}>Sea Gull Admin</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 4 }}>Restaurant Management</div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: "#fff", letterSpacing: -0.5 }}>Seagull Admin</div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 4 }}>Restaurant Management System</div>
         </div>
       </div>
 
-      {/* Form */}
-      <div style={{ flex: 1, padding: "32px 20px 40px" }}>
-        <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Form card */}
+      <div style={{
+        position: "relative", zIndex: 1,
+        margin: "40px 20px 0",
+        background: "rgba(22, 34, 54, 0.95)",
+        borderRadius: 24,
+        padding: "28px 24px 32px",
+        border: "1px solid rgba(255,255,255,0.08)",
+        boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
+      }}>
+        <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <label className="form-label">Admin Password</label>
+            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.5)", letterSpacing: 0.8, marginBottom: 8, textTransform: "uppercase" }}>
+              Admin Password
+            </label>
             <div style={{ position: "relative" }}>
-              <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 18 }}>🔐</span>
+              <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", fontSize: 17, opacity: 0.6 }}>🔑</span>
               <input
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="input"
-                style={{ paddingLeft: 44 }}
+                placeholder="Enter your password"
                 autoComplete="current-password"
                 required
+                style={{
+                  width: "100%", boxSizing: "border-box",
+                  background: "rgba(255,255,255,0.05)",
+                  border: `1.5px solid ${error ? "rgba(239,68,68,0.5)" : "rgba(255,255,255,0.1)"}`,
+                  borderRadius: 14, padding: "14px 16px 14px 44px",
+                  color: "#fff", fontSize: 15, outline: "none",
+                  fontFamily: "inherit",
+                }}
+                onFocus={e => { e.target.style.borderColor = "#D4AF37"; }}
+                onBlur={e => { e.target.style.borderColor = error ? "rgba(239,68,68,0.5)" : "rgba(255,255,255,0.1)"; }}
               />
             </div>
           </div>
 
           {error && (
             <div style={{
-              background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)",
-              borderRadius: 12, padding: "10px 14px", color: "#f87171", fontSize: 13,
+              display: "flex", alignItems: "center", gap: 8,
+              background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)",
+              borderRadius: 10, padding: "10px 14px",
             }}>
-              {error}
+              <span style={{ fontSize: 16 }}>⚠️</span>
+              <span style={{ color: "#f87171", fontSize: 13 }}>{error}</span>
             </div>
           )}
 
-          <button type="submit" className="btn-gold" disabled={loading} style={{ marginTop: 8 }}>
+          <button
+            type="submit"
+            disabled={loading || !password}
+            style={{
+              background: loading || !password
+                ? "rgba(212,175,55,0.3)"
+                : "linear-gradient(135deg, #D4AF37, #F0D060)",
+              color: loading || !password ? "rgba(212,175,55,0.6)" : "#0A1628",
+              fontWeight: 800, border: "none", borderRadius: 14,
+              padding: "15px 24px", fontSize: 15, cursor: loading || !password ? "not-allowed" : "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+              transition: "all 0.2s", letterSpacing: 0.3,
+              boxShadow: !loading && password ? "0 4px 20px rgba(212,175,55,0.3)" : "none",
+            }}
+          >
             {loading ? (
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} />
+              <>
+                <span style={{
+                  display: "inline-block", width: 16, height: 16,
+                  border: "2.5px solid rgba(0,0,0,0.3)", borderTopColor: "#0a1628",
+                  borderRadius: "50%", animation: "spin 0.8s linear infinite",
+                }} />
                 Signing in...
-              </span>
+              </>
             ) : "Sign In →"}
           </button>
         </form>
+      </div>
 
-        <div style={{ marginTop: 32, padding: "14px 16px", background: "rgba(15,188,212,0.08)", borderRadius: 12, border: "1px solid rgba(15,188,212,0.2)" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "var(--aqua)", letterSpacing: 0.5, marginBottom: 4 }}>DEFAULT PASSWORD</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "monospace" }}>seagull-admin-2024</div>
+      {/* Default password hint */}
+      <div style={{
+        position: "relative", zIndex: 1,
+        margin: "16px 20px 0",
+        background: "rgba(15,188,212,0.07)",
+        borderRadius: 14, padding: "12px 16px",
+        border: "1px solid rgba(15,188,212,0.15)",
+        display: "flex", alignItems: "center", gap: 10,
+      }}>
+        <span style={{ fontSize: 20 }}>ℹ️</span>
+        <div>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--aqua)", letterSpacing: 0.5, marginBottom: 2 }}>DEFAULT PASSWORD</div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", fontFamily: "monospace", letterSpacing: 0.5 }}>seagull-admin-2024</div>
         </div>
       </div>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

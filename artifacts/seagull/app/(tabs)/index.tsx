@@ -736,6 +736,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     marginBottom: 6,
     lineHeight: 18,
+    height: 36,
   },
   productMeta: {
     flexDirection: "row",
