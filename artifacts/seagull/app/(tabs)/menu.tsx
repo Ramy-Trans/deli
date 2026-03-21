@@ -21,6 +21,7 @@ import { useCart } from "@/context/CartContext";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
+import { getLocalizedName, getLocalizedDesc } from "@/utils/localize";
 
 const { width } = Dimensions.get("window");
 
@@ -42,6 +43,7 @@ interface ProductRowItemProps {
 
 function ProductRowItem({ product, index }: ProductRowItemProps) {
   const { colors } = useTheme();
+  const { lang, isRTL } = useLanguage();
   const { addItem, setBranchId } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
@@ -74,11 +76,11 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
           placeholder={{ color: colors.surfaceSecondary ?? "#1a2a3a" }}
         />
         <View style={styles.rowInfo}>
-          <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={2}>
-            {product.name}
+          <Text style={[styles.rowName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]} numberOfLines={2}>
+            {getLocalizedName(product, lang)}
           </Text>
-          <Text style={[styles.rowDesc, { color: colors.textMuted }]} numberOfLines={1}>
-            {product.description ?? ""}
+          <Text style={[styles.rowDesc, { color: colors.textMuted, textAlign: isRTL ? "right" : "left" }]} numberOfLines={1}>
+            {getLocalizedDesc(product, lang)}
           </Text>
           <View style={styles.rowMeta}>
             <View style={styles.ratingRow}>
@@ -127,7 +129,7 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
 
 export default function MenuScreen() {
   const { colors, isDark } = useTheme();
-  const { t } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ categoryId?: string }>();
 
@@ -239,7 +241,7 @@ export default function MenuScreen() {
                     { color: isSelected ? colors.primary : colors.textMuted },
                   ]}
                 >
-                  {item.id === null ? t.allCategories : item.name}
+                  {item.id === null ? t.allCategories : getLocalizedName(item, lang)}
                 </Text>
               </Pressable>
             );
@@ -252,7 +254,7 @@ export default function MenuScreen() {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-            Loading delicious food...
+            {t.loadingMenu}
           </Text>
         </View>
       ) : (

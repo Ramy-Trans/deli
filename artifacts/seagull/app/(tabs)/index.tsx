@@ -30,6 +30,7 @@ import { useCart } from "@/context/CartContext";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
+import { getLocalizedName, getLocalizedDesc } from "@/utils/localize";
 
 const { width } = Dimensions.get("window");
 
@@ -118,7 +119,7 @@ interface AnimatedProductCardProps {
 
 function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const { addItem, setBranchId } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const scale = useSharedValue(1);
@@ -177,7 +178,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
             <View
               style={[styles.productBadge, { backgroundColor: colors.accent }]}
             >
-              <Text style={styles.productBadgeText}>NEW</Text>
+              <Text style={styles.productBadgeText}>{t.badgeNew}</Text>
             </View>
           )}
           {discountedPrice && (
@@ -193,10 +194,10 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
 
         <View style={styles.productInfo}>
           <Text
-            style={[styles.productName, { color: colors.text }]}
+            style={[styles.productName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}
             numberOfLines={2}
           >
-            {product.name}
+            {getLocalizedName(product, lang)}
           </Text>
 
           <View style={styles.productMeta}>
@@ -252,7 +253,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
-  const { t } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
   const { totalItems } = useCart();
   const insets = useSafeAreaInsets();
@@ -272,20 +273,20 @@ export default function HomeScreen() {
         colors={[colors.headerBackground, colors.navyMid ?? colors.headerBackground] as any}
         style={[styles.header, { paddingTop: topPadding + 12 }]}
       >
-        <View style={styles.headerContent}>
-          <View style={styles.headerLeft}>
+        <View style={[styles.headerContent, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+          <View style={[styles.headerLeft, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
             <Image
               source={require("@/assets/images/logo.png")}
               style={styles.logo}
               contentFit="contain"
             />
             <View>
-              <Text style={styles.headerGreeting}>
-                Welcome{user?.name ? `, ${user.name.split(" ")[0]}` : ""}!
+              <Text style={[styles.headerGreeting, { textAlign: isRTL ? "right" : "left" }]}>
+                {t.welcome}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}!
               </Text>
-              <View style={styles.locationRow}>
+              <View style={[styles.locationRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
                 <Ionicons name="location" size={12} color="#0FBCD4" />
-                <Text style={styles.locationText}>Cairo, Egypt</Text>
+                <Text style={styles.locationText}>{t.cairoEgypt}</Text>
               </View>
             </View>
           </View>
@@ -361,7 +362,7 @@ export default function HomeScreen() {
                     />
                   </View>
                   <Text style={[styles.categoryName, { color: colors.text }]}>
-                    {cat.name}
+                    {getLocalizedName(cat, lang)}
                   </Text>
                 </Pressable>
               ))}

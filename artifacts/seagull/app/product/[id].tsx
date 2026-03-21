@@ -24,6 +24,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetProduct } from "@workspace/api-client-react";
+import { getLocalizedName, getLocalizedDesc } from "@/utils/localize";
 
 const { width, height } = Dimensions.get("window");
 
@@ -49,7 +50,7 @@ const SPICE_COLORS: Record<string, string> = {
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
-  const { t } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const SPICE_LABELS = useSpiceLabels();
   const { addItem, setBranchId } = useCart();
   const insets = useSafeAreaInsets();
@@ -170,12 +171,12 @@ export default function ProductDetailScreen() {
             {product.isBestSeller && (
               <View style={[styles.badge, { backgroundColor: colors.gold }]}>
                 <Ionicons name="star" size={12} color="#fff" />
-                <Text style={styles.badgeText}>Best Seller</Text>
+                <Text style={styles.badgeText}>{t.bestSellers}</Text>
               </View>
             )}
             {product.isNew && (
               <View style={[styles.badge, { backgroundColor: colors.accent }]}>
-                <Text style={styles.badgeText}>NEW</Text>
+                <Text style={styles.badgeText}>{t.badgeNew}</Text>
               </View>
             )}
           </View>
@@ -186,14 +187,9 @@ export default function ProductDetailScreen() {
           {/* Title Row */}
           <View style={styles.titleRow}>
             <View style={styles.titleLeft}>
-              <Text style={[styles.productName, { color: colors.text }]}>
-                {product.name}
+              <Text style={[styles.productName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>
+                {getLocalizedName(product, lang)}
               </Text>
-              {product.nameAr && (
-                <Text style={[styles.productNameAr, { color: colors.textMuted }]}>
-                  {product.nameAr}
-                </Text>
-              )}
             </View>
           </View>
 
@@ -228,15 +224,15 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Description */}
-          <Text style={[styles.description, { color: colors.textSecondary }]}>
-            {product.description}
+          <Text style={[styles.description, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
+            {getLocalizedDesc(product, lang)}
           </Text>
 
           {/* Variants */}
           {(product as any)?.variants?.length > 0 && (
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Preparation Style
+              <Text style={[styles.sectionTitle, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>
+                {t.preparationStyle}
               </Text>
               <View style={styles.variantsRow}>
                 {(product as any).variants.map((v: any) => {
@@ -263,7 +259,7 @@ export default function ProductDetailScreen() {
                           { color: isSelected ? "#fff" : colors.text },
                         ]}
                       >
-                        {v.name}
+                        {getLocalizedName(v, lang)}
                       </Text>
                       {parseFloat(v.priceDiff ?? "0") > 0 && (
                         <Text
@@ -285,8 +281,8 @@ export default function ProductDetailScreen() {
           {/* Add-ons */}
           {(product as any)?.addOns?.length > 0 && (
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Add-ons
+              <Text style={[styles.sectionTitle, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>
+                {t.addOnsLabel}
               </Text>
               {(product as any).addOns.map((ao: any) => (
                 <Pressable
@@ -315,7 +311,7 @@ export default function ProductDetailScreen() {
                     )}
                   </View>
                   <Text style={[styles.addOnName, { color: colors.text }]}>
-                    {ao.name}
+                    {getLocalizedName(ao, lang)}
                   </Text>
                   <Text style={[styles.addOnPrice, { color: colors.primary }]}>
                     +EGP {(parseFloat(ao.price) || 0).toFixed(0)}
@@ -328,10 +324,10 @@ export default function ProductDetailScreen() {
           {/* Ingredients/Allergens */}
           {(product as any)?.ingredients && (
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Ingredients
+              <Text style={[styles.sectionTitle, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>
+                {t.ingredientsLabel}
               </Text>
-              <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+              <Text style={[styles.infoText, { color: colors.textSecondary, textAlign: isRTL ? "right" : "left" }]}>
                 {(product as any).ingredients}
               </Text>
             </View>
@@ -340,7 +336,7 @@ export default function ProductDetailScreen() {
             <View style={[styles.allergenBox, { backgroundColor: `#E8604C18`, borderColor: "#E8604C30" }]}>
               <Ionicons name="warning" size={16} color="#E8604C" />
               <Text style={styles.allergenText}>
-                Allergens: {(product as any).allergens}
+                {t.allergensLabel}: {(product as any).allergens}
               </Text>
             </View>
           )}

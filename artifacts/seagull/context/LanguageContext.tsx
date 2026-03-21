@@ -80,6 +80,8 @@ export interface Translation {
   topicFeedback: string; topicPartnership: string; topicOther: string;
   contactCallUs: string; contactWhatsApp: string; contactEmail: string;
   ourBranches: string; contactHeaderSub: string; supportHoursLabel: string;
+  // Greeting
+  welcome: string; cairoEgypt: string;
   // Language screen
   applyingLanguage: string; rtlRestartNote: string;
   // Notifications
@@ -98,6 +100,8 @@ export interface Translation {
   invalidPhoneMsg: string; nameRequiredMsg: string; signInErrorMsg: string;
   // Product detail – spice
   spiceNone: string; spiceMild: string; spiceMedium: string; spiceHot: string; spiceExtraHot: string;
+  preparationStyle: string; addOnsLabel: string; ingredientsLabel: string; allergensLabel: string;
+  badgeNew: string; loadingMenu: string;
   // Menu filters
   filterVegetarian: string; filterHealthy: string;
   // Hero promos
@@ -236,6 +240,7 @@ const translations: Record<LangCode, Translation> = {
     contactCallUs: "Call Us", contactWhatsApp: "WhatsApp", contactEmail: "Email",
     ourBranches: "Our Branches", contactHeaderSub: "We usually reply within 2 hours",
     supportHoursLabel: "Support hours: Sunday – Thursday, 10 AM – 10 PM",
+    welcome: "Welcome", cairoEgypt: "Cairo, Egypt",
     applyingLanguage: "Applying language…",
     rtlRestartNote: "Arabic text direction (RTL) requires an app restart to take full effect.",
     notifOrderUpdates: "Order Updates", notifOrderUpdatesDesc: "Get notified when your order status changes",
@@ -256,6 +261,9 @@ const translations: Record<LangCode, Translation> = {
     termsOfServiceLink: "Terms of Service", privacyPolicyLink: "Privacy Policy",
     invalidPhoneMsg: "Please enter a valid phone number.",
     nameRequiredMsg: "Please enter your name.", signInErrorMsg: "Failed to sign in. Please try again.",
+    preparationStyle: "Preparation Style", addOnsLabel: "Add-ons",
+    ingredientsLabel: "Ingredients", allergensLabel: "Allergens",
+    badgeNew: "NEW", loadingMenu: "Loading delicious food…",
     spiceNone: "Not Spicy", spiceMild: "Mild", spiceMedium: "Medium",
     spiceHot: "Hot", spiceExtraHot: "Extra Hot",
     filterVegetarian: "Vegetarian", filterHealthy: "Healthy",
@@ -404,6 +412,7 @@ const translations: Record<LangCode, Translation> = {
     contactCallUs: "اتصل بنا", contactWhatsApp: "واتساب", contactEmail: "البريد الإلكتروني",
     ourBranches: "فروعنا", contactHeaderSub: "نرد عادةً خلال ساعتين",
     supportHoursLabel: "ساعات الدعم: الأحد – الخميس، 10 صباحاً – 10 مساءً",
+    welcome: "مرحباً", cairoEgypt: "القاهرة، مصر",
     applyingLanguage: "جاري تطبيق اللغة…",
     rtlRestartNote: "اتجاه النص العربي (من اليمين لليسار) يتطلب إعادة تشغيل التطبيق.",
     notifOrderUpdates: "تحديثات الطلبات", notifOrderUpdatesDesc: "احصل على إشعار عند تغيير حالة طلبك",
@@ -424,6 +433,9 @@ const translations: Record<LangCode, Translation> = {
     termsOfServiceLink: "شروط الخدمة", privacyPolicyLink: "سياسة الخصوصية",
     invalidPhoneMsg: "الرجاء إدخال رقم هاتف صحيح.",
     nameRequiredMsg: "الرجاء إدخال اسمك.", signInErrorMsg: "فشل تسجيل الدخول. الرجاء المحاولة مرة أخرى.",
+    preparationStyle: "طريقة التحضير", addOnsLabel: "الإضافات",
+    ingredientsLabel: "المكونات", allergensLabel: "مسببات الحساسية",
+    badgeNew: "جديد", loadingMenu: "جاري تحميل الطعام…",
     spiceNone: "غير حار", spiceMild: "خفيف", spiceMedium: "متوسط",
     spiceHot: "حار", spiceExtraHot: "حار جداً",
     filterVegetarian: "نباتي", filterHealthy: "صحي",
@@ -572,6 +584,7 @@ const translations: Record<LangCode, Translation> = {
     contactCallUs: "Appelez-nous", contactWhatsApp: "WhatsApp", contactEmail: "E-mail",
     ourBranches: "Nos succursales", contactHeaderSub: "Nous répondons généralement en moins de 2 heures",
     supportHoursLabel: "Heures d'assistance : dimanche – jeudi, 10h – 22h",
+    welcome: "Bienvenue", cairoEgypt: "Le Caire, Égypte",
     applyingLanguage: "Application de la langue…",
     rtlRestartNote: "La direction du texte arabe (RTL) nécessite un redémarrage de l'application.",
     notifOrderUpdates: "Mises à jour des commandes", notifOrderUpdatesDesc: "Soyez notifié lorsque le statut de votre commande change",
@@ -592,6 +605,9 @@ const translations: Record<LangCode, Translation> = {
     termsOfServiceLink: "Conditions d'utilisation", privacyPolicyLink: "Politique de confidentialité",
     invalidPhoneMsg: "Veuillez entrer un numéro de téléphone valide.",
     nameRequiredMsg: "Veuillez entrer votre nom.", signInErrorMsg: "Échec de la connexion. Veuillez réessayer.",
+    preparationStyle: "Style de préparation", addOnsLabel: "Suppléments",
+    ingredientsLabel: "Ingrédients", allergensLabel: "Allergènes",
+    badgeNew: "NOUVEAU", loadingMenu: "Chargement des plats…",
     spiceNone: "Pas épicé", spiceMild: "Doux", spiceMedium: "Moyen",
     spiceHot: "Épicé", spiceExtraHot: "Très épicé",
     filterVegetarian: "Végétarien", filterHealthy: "Sain",
@@ -740,6 +756,7 @@ const translations: Record<LangCode, Translation> = {
     contactCallUs: "Anrufen", contactWhatsApp: "WhatsApp", contactEmail: "E-Mail",
     ourBranches: "Unsere Filialen", contactHeaderSub: "Wir antworten normalerweise innerhalb von 2 Stunden",
     supportHoursLabel: "Support-Zeiten: Sonntag – Donnerstag, 10–22 Uhr",
+    welcome: "Willkommen", cairoEgypt: "Kairo, Ägypten",
     applyingLanguage: "Sprache wird angewendet…",
     rtlRestartNote: "Die arabische Textrichtung (RTL) erfordert einen Neustart der App.",
     notifOrderUpdates: "Bestellaktualisierungen", notifOrderUpdatesDesc: "Benachrichtigung bei Änderung des Bestellstatus",
@@ -760,6 +777,9 @@ const translations: Record<LangCode, Translation> = {
     termsOfServiceLink: "Nutzungsbedingungen", privacyPolicyLink: "Datenschutzrichtlinie",
     invalidPhoneMsg: "Bitte geben Sie eine gültige Telefonnummer ein.",
     nameRequiredMsg: "Bitte geben Sie Ihren Namen ein.", signInErrorMsg: "Anmeldung fehlgeschlagen. Bitte erneut versuchen.",
+    preparationStyle: "Zubereitungsart", addOnsLabel: "Extras",
+    ingredientsLabel: "Zutaten", allergensLabel: "Allergene",
+    badgeNew: "NEU", loadingMenu: "Leckeres Essen wird geladen…",
     spiceNone: "Nicht scharf", spiceMild: "Mild", spiceMedium: "Mittel",
     spiceHot: "Scharf", spiceExtraHot: "Extra scharf",
     filterVegetarian: "Vegetarisch", filterHealthy: "Gesund",

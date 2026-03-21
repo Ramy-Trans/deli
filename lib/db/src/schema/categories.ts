@@ -13,6 +13,8 @@ export const categoriesTable = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   nameAr: text("name_ar"),
+  nameFr: text("name_fr"),
+  nameDe: text("name_de"),
   description: text("description"),
   imageUrl: text("image_url"),
   icon: text("icon"),

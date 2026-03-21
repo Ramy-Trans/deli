@@ -12,6 +12,7 @@ import { Colors } from "@/constants/colors";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { getLocalizedName, getLocalizedDesc } from "@/utils/localize";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -21,7 +22,7 @@ export default function FavoritesScreen() {
   const router = useRouter();
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { addItem } = useCart();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,8 +112,8 @@ export default function FavoritesScreen() {
                 transition={300}
               />
               <View style={styles.cardBody}>
-                <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{item.name}</Text>
-                <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>{item.description}</Text>
+                <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{getLocalizedName(item, lang)}</Text>
+                <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>{getLocalizedDesc(item, lang)}</Text>
                 <View style={styles.cardFooter}>
                   <View>
                     {item.discountedPrice && (
