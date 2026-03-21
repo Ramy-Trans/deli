@@ -27,6 +27,18 @@ export interface Translation {
   pending: string; confirmed: string; preparing: string; onTheWay: string; delivered: string; cancelled: string;
   address: string; notes: string; optional: string;
   version: string;
+  exploreMenu: string;
+  limitedOffer: string; featured: string; clearAll: string;
+  orderSummary: string; serviceFee: string; taxLabel: string;
+  proceedToCheckout: string; ourMenu: string;
+  signInToSeeOrders: string; signIn: string; keepTrack: string;
+  applyPromo: string; specialInstructions: string;
+  reorder: string; track: string; moreItems: string;
+  paymentPending: string; paymentConfirmed: string;
+  readyForPickup: string; deliveryFailed: string; refundPending: string;
+  orderPlaced: string; accepted: string; packed: string;
+  waitingRider: string; riderAssigned: string; pickedUp: string;
+  nearCustomer: string; arrived: string; completed: string; refunded: string;
 }
 
 const translations: Record<LangCode, Translation> = {
@@ -57,6 +69,22 @@ const translations: Record<LangCode, Translation> = {
     onTheWay: "On the Way", delivered: "Delivered", cancelled: "Cancelled",
     address: "Address", notes: "Notes", optional: "Optional",
     version: "Sea Gull Restaurants v1.0",
+    exploreMenu: "Explore our seafood menu and add your favorites",
+    limitedOffer: "LIMITED OFFER", featured: "Featured", clearAll: "Clear all",
+    orderSummary: "Order Summary", serviceFee: "Service fee", taxLabel: "Tax (14%)",
+    proceedToCheckout: "Proceed to Checkout", ourMenu: "Our Menu",
+    signInToSeeOrders: "Sign in to see your orders", signIn: "Sign In",
+    keepTrack: "Keep track of your orders and deliveries",
+    applyPromo: "Apply coupon / promo code",
+    specialInstructions: "Special instructions (optional)...",
+    reorder: "Reorder", track: "Track", moreItems: "more items",
+    paymentPending: "Payment Pending", paymentConfirmed: "Payment Confirmed",
+    readyForPickup: "Ready for Pickup", deliveryFailed: "Delivery Failed",
+    refundPending: "Refund Pending", orderPlaced: "Order Placed",
+    accepted: "Accepted", packed: "Packed", waitingRider: "Waiting for Rider",
+    riderAssigned: "Rider Assigned", pickedUp: "Picked Up",
+    nearCustomer: "Almost There", arrived: "Arrived",
+    completed: "Completed", refunded: "Refunded",
   },
   ar: {
     home: "الرئيسية", menu: "القائمة", cart: "السلة", orders: "الطلبات", profile: "الملف",
@@ -85,6 +113,22 @@ const translations: Record<LangCode, Translation> = {
     onTheWay: "في الطريق", delivered: "تم التسليم", cancelled: "ملغي",
     address: "العنوان", notes: "ملاحظات", optional: "اختياري",
     version: "مطاعم سي جال v1.0",
+    exploreMenu: "استكشف قائمتنا البحرية وأضف المفضلات",
+    limitedOffer: "عرض محدود", featured: "مميزة", clearAll: "حذف الكل",
+    orderSummary: "ملخص الطلب", serviceFee: "رسوم الخدمة", taxLabel: "ضريبة (14%)",
+    proceedToCheckout: "إتمام الدفع", ourMenu: "قائمتنا",
+    signInToSeeOrders: "سجّل دخولك لرؤية طلباتك", signIn: "تسجيل الدخول",
+    keepTrack: "تابع طلباتك وعمليات التوصيل",
+    applyPromo: "تطبيق كوبون / كود خصم",
+    specialInstructions: "تعليمات خاصة (اختياري)...",
+    reorder: "إعادة الطلب", track: "تتبع", moreItems: "عنصر آخر",
+    paymentPending: "في انتظار الدفع", paymentConfirmed: "تم تأكيد الدفع",
+    readyForPickup: "جاهز للاستلام", deliveryFailed: "فشل التوصيل",
+    refundPending: "في انتظار الاسترداد", orderPlaced: "تم تقديم الطلب",
+    accepted: "مقبول", packed: "تم التعبئة", waitingRider: "في انتظار المندوب",
+    riderAssigned: "تم تعيين المندوب", pickedUp: "تم الاستلام",
+    nearCustomer: "على وشك الوصول", arrived: "وصل",
+    completed: "مكتمل", refunded: "تم الاسترداد",
   },
   fr: {
     home: "Accueil", menu: "Menu", cart: "Panier", orders: "Commandes", profile: "Profil",
@@ -113,6 +157,22 @@ const translations: Record<LangCode, Translation> = {
     onTheWay: "En route", delivered: "Livré", cancelled: "Annulé",
     address: "Adresse", notes: "Notes", optional: "Optionnel",
     version: "Sea Gull Restaurants v1.0",
+    exploreMenu: "Explorez notre menu et ajoutez vos favoris",
+    limitedOffer: "OFFRE LIMITÉE", featured: "À la une", clearAll: "Tout effacer",
+    orderSummary: "Récapitulatif de commande", serviceFee: "Frais de service", taxLabel: "TVA (14%)",
+    proceedToCheckout: "Passer à la caisse", ourMenu: "Notre Menu",
+    signInToSeeOrders: "Connectez-vous pour voir vos commandes", signIn: "Se connecter",
+    keepTrack: "Suivez vos commandes et vos livraisons",
+    applyPromo: "Appliquer un coupon / code promo",
+    specialInstructions: "Instructions spéciales (optionnel)...",
+    reorder: "Recommander", track: "Suivre", moreItems: "autres articles",
+    paymentPending: "Paiement en attente", paymentConfirmed: "Paiement confirmé",
+    readyForPickup: "Prêt pour le retrait", deliveryFailed: "Échec de livraison",
+    refundPending: "Remboursement en attente", orderPlaced: "Commande passée",
+    accepted: "Accepté", packed: "Emballé", waitingRider: "En attente du livreur",
+    riderAssigned: "Livreur assigné", pickedUp: "Récupéré",
+    nearCustomer: "Presque là", arrived: "Arrivé",
+    completed: "Terminé", refunded: "Remboursé",
   },
   de: {
     home: "Startseite", menu: "Speisekarte", cart: "Warenkorb", orders: "Bestellungen", profile: "Profil",
@@ -141,6 +201,22 @@ const translations: Record<LangCode, Translation> = {
     onTheWay: "Unterwegs", delivered: "Geliefert", cancelled: "Storniert",
     address: "Adresse", notes: "Notizen", optional: "Optional",
     version: "Sea Gull Restaurants v1.0",
+    exploreMenu: "Entdecken Sie unser Meeresfrüchte-Menü",
+    limitedOffer: "SONDERANGEBOT", featured: "Empfohlen", clearAll: "Alle löschen",
+    orderSummary: "Bestellübersicht", serviceFee: "Servicegebühr", taxLabel: "Steuer (14%)",
+    proceedToCheckout: "Zur Kasse", ourMenu: "Unsere Speisekarte",
+    signInToSeeOrders: "Melden Sie sich an, um Ihre Bestellungen zu sehen", signIn: "Anmelden",
+    keepTrack: "Verfolgen Sie Ihre Bestellungen und Lieferungen",
+    applyPromo: "Gutschein / Promo-Code eingeben",
+    specialInstructions: "Besondere Anweisungen (optional)...",
+    reorder: "Erneut bestellen", track: "Verfolgen", moreItems: "weitere Artikel",
+    paymentPending: "Zahlung ausstehend", paymentConfirmed: "Zahlung bestätigt",
+    readyForPickup: "Zur Abholung bereit", deliveryFailed: "Lieferung fehlgeschlagen",
+    refundPending: "Erstattung ausstehend", orderPlaced: "Bestellung aufgegeben",
+    accepted: "Angenommen", packed: "Verpackt", waitingRider: "Wartet auf Fahrer",
+    riderAssigned: "Fahrer zugeteilt", pickedUp: "Abgeholt",
+    nearCustomer: "Fast da", arrived: "Angekommen",
+    completed: "Abgeschlossen", refunded: "Erstattet",
   },
 };
 

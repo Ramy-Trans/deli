@@ -19,6 +19,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
 import { useFavorites } from "@/context/FavoritesContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
@@ -123,6 +124,7 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
 
 export default function MenuScreen() {
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ categoryId?: string }>();
 
@@ -151,14 +153,14 @@ export default function MenuScreen() {
         colors={[colors.headerBackground, colors.headerBackground]}
         style={[styles.header, { paddingTop: topPadding + 8 }]}
       >
-        <Text style={styles.headerTitle}>Our Menu</Text>
+        <Text style={styles.headerTitle}>{t.ourMenu}</Text>
 
         {/* Search */}
         <View style={[styles.searchContainer, { backgroundColor: "rgba(255,255,255,0.12)" }]}>
           <Ionicons name="search" size={18} color="rgba(255,255,255,0.6)" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search dishes..."
+            placeholder={t.searchPlaceholder}
             placeholderTextColor="rgba(255,255,255,0.5)"
             value={searchText}
             onChangeText={setSearchText}
@@ -199,7 +201,10 @@ export default function MenuScreen() {
                   },
                 ]}
               >
-                {item.label}
+                {item.key === "all" ? t.all
+                  : item.key === "featured" ? t.featured
+                  : item.key === "bestSeller" ? t.bestSellers
+                  : item.label}
               </Text>
             </Pressable>
           )}
@@ -230,7 +235,7 @@ export default function MenuScreen() {
                     { color: isSelected ? colors.primary : colors.textMuted },
                   ]}
                 >
-                  {item.name}
+                  {item.id === null ? t.allCategories : item.name}
                 </Text>
               </Pressable>
             );

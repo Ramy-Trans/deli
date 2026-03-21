@@ -15,6 +15,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetOrders } from "@workspace/api-client-react";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -38,33 +39,37 @@ const STATUS_COLORS: Record<string, string> = {
   refunded: "#27AE60",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  placed: "Order Placed",
-  payment_pending: "Payment Pending",
-  payment_confirmed: "Payment Confirmed",
-  accepted: "Accepted",
-  preparing: "Preparing",
-  packed: "Packed",
-  waiting_rider: "Waiting for Rider",
-  rider_assigned: "Rider Assigned",
-  rider_heading_restaurant: "Rider Heading to Us",
-  rider_arrived_restaurant: "Rider at Restaurant",
-  picked_up: "Picked Up",
-  on_the_way: "On the Way",
-  near_customer: "Almost There",
-  arrived: "Arrived",
-  delivered: "Delivered",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  failed_delivery: "Delivery Failed",
-  refund_pending: "Refund Pending",
-  refunded: "Refunded",
-};
+function getStatusLabel(status: string, t: ReturnType<typeof useLanguage>["t"]): string {
+  const map: Record<string, string> = {
+    placed: t.orderPlaced,
+    payment_pending: t.paymentPending,
+    payment_confirmed: t.paymentConfirmed,
+    accepted: t.accepted,
+    preparing: t.preparing,
+    packed: t.packed,
+    waiting_rider: t.waitingRider,
+    rider_assigned: t.riderAssigned,
+    rider_heading_restaurant: t.riderAssigned,
+    rider_arrived_restaurant: t.riderAssigned,
+    picked_up: t.pickedUp,
+    on_the_way: t.onTheWay,
+    near_customer: t.nearCustomer,
+    arrived: t.arrived,
+    delivered: t.delivered,
+    completed: t.completed,
+    cancelled: t.cancelled,
+    failed_delivery: t.deliveryFailed,
+    refund_pending: t.refundPending,
+    refunded: t.refunded,
+  };
+  return map[status] ?? status;
+}
 
 function OrderCard({ order, index }: { order: any; index: number }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const statusColor = STATUS_COLORS[order.status] ?? colors.primary;
-  const statusLabel = STATUS_LABELS[order.status] ?? order.status;
+  const statusLabel = getStatusLabel(order.status, t);
   const isActive = !["completed", "cancelled", "refunded", "failed_delivery"].includes(order.status);
 
   return (
@@ -107,7 +112,7 @@ function OrderCard({ order, index }: { order: any; index: number }) {
           ))}
           {order.items?.length > 2 && (
             <Text style={[styles.moreItems, { color: colors.textMuted }]}>
-              +{order.items.length - 2} more items
+              +{order.items.length - 2} {t.moreItems}
             </Text>
           )}
         </View>
@@ -120,12 +125,12 @@ function OrderCard({ order, index }: { order: any; index: number }) {
             {isActive && (
               <View style={[styles.trackButton, { backgroundColor: `${colors.primary}15` }]}>
                 <Ionicons name="navigate" size={14} color={colors.primary} />
-                <Text style={[styles.trackText, { color: colors.primary }]}>Track</Text>
+                <Text style={[styles.trackText, { color: colors.primary }]}>{t.track}</Text>
               </View>
             )}
             <View style={[styles.reorderButton, { backgroundColor: colors.primary }]}>
               <Ionicons name="reload" size={14} color="#fff" />
-              <Text style={styles.reorderText}>Reorder</Text>
+              <Text style={styles.reorderText}>{t.reorder}</Text>
             </View>
           </View>
         </View>
@@ -140,6 +145,7 @@ function OrderCard({ order, index }: { order: any; index: number }) {
 
 export default function OrdersScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { isAuthenticated } = useAuth();
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -150,7 +156,7 @@ export default function OrdersScreen() {
     return (
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topPadding + 20 }]}>
         <Text style={[styles.headerTitle, { color: colors.text, paddingHorizontal: 20, marginBottom: 40 }]}>
-          Orders
+          {t.orders}
         </Text>
         <View style={styles.authContainer}>
           <LinearGradient
@@ -160,16 +166,16 @@ export default function OrdersScreen() {
             <Ionicons name="receipt-outline" size={60} color={colors.textMuted} />
           </LinearGradient>
           <Text style={[styles.authTitle, { color: colors.text }]}>
-            Sign in to see your orders
+            {t.signInToSeeOrders}
           </Text>
           <Text style={[styles.authSubtitle, { color: colors.textMuted }]}>
-            Keep track of your orders and track deliveries
+            {t.keepTrack}
           </Text>
           <Pressable
             onPress={() => router.push("/auth")}
             style={[styles.signInButton, { backgroundColor: colors.primary }]}
           >
-            <Text style={styles.signInText}>Sign In</Text>
+            <Text style={styles.signInText}>{t.signIn}</Text>
           </Pressable>
         </View>
       </View>
@@ -184,7 +190,7 @@ export default function OrdersScreen() {
           { paddingTop: topPadding + 8, backgroundColor: colors.surface, borderBottomColor: colors.border },
         ]}
       >
-        <Text style={[styles.headerTitle, { color: colors.text }]}>My Orders</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>{t.myOrders}</Text>
       </View>
 
       {isLoading ? (

@@ -16,6 +16,7 @@ import Animated, { FadeInDown, FadeOutRight } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import * as Haptics from "expo-haptics";
 
 const DELIVERY_FEE = 25;
@@ -24,6 +25,7 @@ const TAX_RATE = 0.14;
 
 export default function CartScreen() {
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const { items, subtotal, totalItems, removeItem, updateQuantity, clearCart } = useCart();
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -48,7 +50,7 @@ export default function CartScreen() {
         ]}
       >
         <View style={styles.emptyHeader}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Cart</Text>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{t.myCart}</Text>
         </View>
         <View style={styles.emptyContent}>
           <LinearGradient
@@ -58,16 +60,16 @@ export default function CartScreen() {
             <Ionicons name="cart-outline" size={60} color={colors.textMuted} />
           </LinearGradient>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            Your cart is empty
+            {t.emptyCart}
           </Text>
           <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
-            Explore our seafood menu and add your favorites
+            {t.exploreMenu}
           </Text>
           <Pressable
             onPress={() => router.push("/(tabs)/menu")}
             style={[styles.browseButton, { backgroundColor: colors.primary }]}
           >
-            <Text style={styles.browseButtonText}>Browse Menu</Text>
+            <Text style={styles.browseButtonText}>{t.browseMenu}</Text>
           </Pressable>
         </View>
       </View>
@@ -83,7 +85,7 @@ export default function CartScreen() {
         ]}
       >
         <Text style={[styles.headerTitle, { color: colors.text }]}>
-          Cart ({totalItems})
+          {t.myCart} ({totalItems})
         </Text>
         <Pressable
           onPress={() => {
@@ -91,7 +93,7 @@ export default function CartScreen() {
             clearCart();
           }}
         >
-          <Text style={[styles.clearText, { color: colors.error }]}>Clear all</Text>
+          <Text style={[styles.clearText, { color: colors.error }]}>{t.clearAll}</Text>
         </Pressable>
       </View>
 
@@ -166,29 +168,29 @@ export default function CartScreen() {
 
         {/* Order Summary */}
         <View style={[styles.summaryCard, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.summaryTitle, { color: colors.text }]}>Order Summary</Text>
+          <Text style={[styles.summaryTitle, { color: colors.text }]}>{t.orderSummary}</Text>
 
           <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Subtotal</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.subtotal}</Text>
             <Text style={[styles.summaryValue, { color: colors.text }]}>EGP {subtotal.toFixed(0)}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Delivery fee</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.deliveryFee}</Text>
             <Text style={[styles.summaryValue, { color: colors.text }]}>EGP {deliveryFee}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Service fee</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.serviceFee}</Text>
             <Text style={[styles.summaryValue, { color: colors.text }]}>EGP {serviceFee}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Tax (14%)</Text>
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t.taxLabel}</Text>
             <Text style={[styles.summaryValue, { color: colors.text }]}>EGP {tax.toFixed(0)}</Text>
           </View>
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           <View style={styles.summaryRow}>
-            <Text style={[styles.totalLabel, { color: colors.text }]}>Total</Text>
+            <Text style={[styles.totalLabel, { color: colors.text }]}>{t.total}</Text>
             <Text style={[styles.totalValue, { color: colors.primary }]}>
               EGP {total.toFixed(0)}
             </Text>
@@ -203,7 +205,7 @@ export default function CartScreen() {
           <View style={styles.couponLeft}>
             <Ionicons name="pricetag" size={20} color={colors.primary} />
             <Text style={[styles.couponText, { color: colors.text }]}>
-              Apply coupon / promo code
+              {t.applyPromo}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -231,7 +233,7 @@ export default function CartScreen() {
             end={{ x: 1, y: 0 }}
             style={styles.checkoutGradient}
           >
-            <Text style={styles.checkoutText}>Proceed to Checkout</Text>
+            <Text style={styles.checkoutText}>{t.proceedToCheckout}</Text>
             <View style={styles.checkoutTotal}>
               <Text style={styles.checkoutTotalText}>EGP {total.toFixed(0)}</Text>
             </View>

@@ -28,6 +28,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useFavorites } from "@/context/FavoritesContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
@@ -55,6 +56,7 @@ const HERO_PROMOS = [
 
 function HeroBanner() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef<FlatList>(null);
   const insets = useSafeAreaInsets();
@@ -79,7 +81,7 @@ function HeroBanner() {
           >
             <View style={styles.heroContent}>
               <View style={styles.heroBadge}>
-                <Text style={styles.heroBadgeText}>LIMITED OFFER</Text>
+                <Text style={styles.heroBadgeText}>{t.limitedOffer}</Text>
               </View>
               <Text style={styles.heroTitle}>{item.title}</Text>
               <Text style={styles.heroSubtitle}>{item.subtitle}</Text>
@@ -87,7 +89,7 @@ function HeroBanner() {
                 style={styles.heroButton}
                 onPress={() => router.push("/(tabs)/menu")}
               >
-                <Text style={styles.heroButtonText}>Order Now</Text>
+                <Text style={styles.heroButtonText}>{t.orderNow}</Text>
                 <Ionicons name="arrow-forward" size={16} color="#fff" />
               </Pressable>
             </View>
@@ -127,6 +129,7 @@ interface AnimatedProductCardProps {
 
 function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { addItem, setBranchId } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const scale = useSharedValue(1);
@@ -178,7 +181,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
           />
           {product.isBestSeller && (
             <View style={[styles.productBadge, { backgroundColor: colors.gold }]}>
-              <Text style={styles.productBadgeText}>Best Seller</Text>
+              <Text style={styles.productBadgeText}>{t.bestSellers}</Text>
             </View>
           )}
           {product.isNew && (
@@ -260,6 +263,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
 
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const { user } = useAuth();
   const { totalItems } = useCart();
   const insets = useSafeAreaInsets();
@@ -317,7 +321,7 @@ export default function HomeScreen() {
           style={[styles.searchBar, { backgroundColor: "rgba(255,255,255,0.12)" }]}
         >
           <Ionicons name="search" size={18} color="rgba(255,255,255,0.7)" />
-          <Text style={styles.searchPlaceholder}>Search seafood, grilled...</Text>
+          <Text style={styles.searchPlaceholder}>{t.searchPlaceholder}</Text>
           <View style={styles.filterBadge}>
             <Ionicons name="options" size={16} color={colors.primary} />
           </View>
@@ -337,7 +341,7 @@ export default function HomeScreen() {
         {/* Quick Categories */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Browse Menu
+            {t.browseMenu}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.categoriesRow}>
@@ -380,11 +384,11 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Featured
+              {t.featured}
             </Text>
             <Pressable onPress={() => router.push("/(tabs)/menu")}>
               <Text style={[styles.seeAll, { color: colors.primary }]}>
-                See All
+                {t.viewAll}
               </Text>
             </Pressable>
           </View>
@@ -410,11 +414,11 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Best Sellers
+              {t.bestSellers}
             </Text>
             <Pressable onPress={() => router.push("/(tabs)/menu")}>
               <Text style={[styles.seeAll, { color: colors.primary }]}>
-                See All
+                {t.viewAll}
               </Text>
             </Pressable>
           </View>

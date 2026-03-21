@@ -22,6 +22,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetProduct } from "@workspace/api-client-react";
 
 const { width, height } = Dimensions.get("window");
@@ -45,6 +46,7 @@ const SPICE_COLORS: Record<string, string> = {
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const { addItem, setBranchId } = useCart();
   const insets = useSafeAreaInsets();
   const { data: product, isLoading } = useGetProduct(Number(id));
@@ -380,7 +382,7 @@ export default function ProductDetailScreen() {
               style={styles.addButtonGradient}
             >
               <Ionicons name="cart" size={18} color="#fff" />
-              <Text style={styles.addButtonText}>Add to Cart</Text>
+              <Text style={styles.addButtonText}>{t.addToCart}</Text>
               <Text style={styles.addButtonPrice}>EGP {total.toFixed(0)}</Text>
             </LinearGradient>
           </Pressable>

@@ -17,6 +17,8 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useCart } from "@/context/CartContext";
+import { useFavorites } from "@/context/FavoritesContext";
 
 interface MenuItemProps {
   icon: React.ReactNode;
@@ -61,6 +63,8 @@ const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 export default function ProfileScreen() {
   const { colors, isDark, toggleTheme } = useTheme();
   const { user, token, isAuthenticated, logout } = useAuth();
+  const { clearCart } = useCart();
+  const { clearFavorites } = useFavorites();
   const { t, lang } = useLanguage();
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
@@ -73,6 +77,8 @@ export default function ProfileScreen() {
         style: "destructive",
         onPress: async () => {
           await logout();
+          clearCart();
+          clearFavorites();
           router.replace("/auth");
         },
       },
@@ -93,6 +99,8 @@ export default function ProfileScreen() {
             });
             if (res.ok) {
               await logout();
+              clearCart();
+              clearFavorites();
               router.replace("/auth");
             } else {
               Alert.alert("Error", "Failed to delete account. Please try again.");
