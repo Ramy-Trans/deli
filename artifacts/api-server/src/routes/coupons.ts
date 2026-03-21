@@ -5,47 +5,6 @@ import { eq, and, gt, isNull, or } from "drizzle-orm";
 
 const router = Router();
 
-router.get("/:code", async (req, res) => {
-  try {
-    const [coupon] = await db
-      .select()
-      .from(couponsTable)
-      .where(
-        and(
-          eq(couponsTable.code, req.params.code.toUpperCase()),
-          eq(couponsTable.isActive, true),
-          or(isNull(couponsTable.expiresAt), gt(couponsTable.expiresAt, new Date()))
-        )
-      )
-      .limit(1);
-
-    if (!coupon) {
-      return res.status(404).json({ valid: false, message: "Invalid or expired coupon" });
-    }
-
-    const typeLabel =
-      coupon.discountType === "percentage"
-        ? `${coupon.discountValue}% off`
-        : coupon.discountType === "fixed"
-        ? `EGP ${coupon.discountValue} off`
-        : "Free delivery";
-
-    res.json({
-      id: coupon.id,
-      code: coupon.code,
-      valid: true,
-      discountType: coupon.discountType,
-      discountValue: Number(coupon.discountValue),
-      minOrderAmount: Number(coupon.minOrderAmount ?? 0),
-      description: typeLabel,
-      expiresAt: coupon.expiresAt,
-    });
-  } catch (err) {
-    req.log.error(err);
-    res.status(500).json({ error: "Failed to fetch coupon" });
-  }
-});
-
 router.post("/validate", async (req, res) => {
   try {
     const { code, orderAmount } = req.body;

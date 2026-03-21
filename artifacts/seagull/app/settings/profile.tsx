@@ -18,12 +18,12 @@ import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 
-const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export default function ProfileSettingsScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const { token, user: authUser, isLoading: authLoading, updateUser } = useAuth();
+  const { token } = useAuth();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
@@ -33,19 +33,10 @@ export default function ProfileSettingsScreen() {
   const [phone, setPhone] = useState("");
 
   useEffect(() => {
-    if (authLoading) return;
-    if (!token) {
-      if (authUser) {
-        setName(authUser.name ?? "");
-        setEmail(authUser.email ?? "");
-        setPhone(authUser.phone ?? "");
-      }
-      setLoading(false);
-      return;
-    }
+    if (!token) { setLoading(false); return; }
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/users/me`, {
+        const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
@@ -53,21 +44,11 @@ export default function ProfileSettingsScreen() {
           setName(data.name ?? "");
           setEmail(data.email ?? "");
           setPhone(data.phone ?? "");
-        } else if (authUser) {
-          setName(authUser.name ?? "");
-          setEmail(authUser.email ?? "");
-          setPhone(authUser.phone ?? "");
         }
-      } catch {
-        if (authUser) {
-          setName(authUser.name ?? "");
-          setEmail(authUser.email ?? "");
-          setPhone(authUser.phone ?? "");
-        }
-      }
+      } catch {}
       setLoading(false);
     })();
-  }, [token, authLoading]);
+  }, [token]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -76,13 +57,12 @@ export default function ProfileSettingsScreen() {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/users/me`, {
+      const res = await fetch(`${API_URL}/api/users/me`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), email: email.trim() || undefined }),
       });
       if (res.ok) {
-        updateUser({ name: name.trim(), email: email.trim() || undefined });
         Alert.alert("Success", "Profile updated successfully", [{ text: "OK", onPress: () => router.back() }]);
       } else {
         const err = await res.json();
@@ -94,7 +74,7 @@ export default function ProfileSettingsScreen() {
     setSaving(false);
   };
 
-  if (loading || authLoading) {
+  if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <Stack.Screen options={{ headerShown: false }} />

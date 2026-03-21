@@ -12,7 +12,7 @@ import { Colors } from "@/constants/colors";
 import { useFavorites } from "@/context/FavoritesContext";
 import { useCart } from "@/context/CartContext";
 
-const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export default function FavoritesScreen() {
   const { isDark } = useTheme();

@@ -6,11 +6,11 @@ import {
   TextInput,
   Pressable,
   FlatList,
+  Image,
   ActivityIndicator,
   Platform,
   Dimensions,
 } from "react-native";
-import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -62,13 +62,17 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
         onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
         style={[styles.productRow, { backgroundColor: colors.surface }]}
       >
-        <Image
-          source={{ uri: product.imageUrl ?? "" }}
-          style={styles.rowImage}
-          contentFit="cover"
-          transition={300}
-          placeholder={{ color: colors.surfaceSecondary ?? "#1a2a3a" }}
-        />
+        {product.imageUrl ? (
+          <Image
+            source={{ uri: product.imageUrl }}
+            style={styles.rowImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <View style={[styles.rowImage, { backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" }]}>
+            <MaterialCommunityIcons name="fish" size={32} color={colors.textMuted} />
+          </View>
+        )}
         <View style={styles.rowInfo}>
           <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={2}>
             {product.name}
