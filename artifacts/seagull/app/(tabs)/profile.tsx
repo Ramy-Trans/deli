@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -60,16 +60,10 @@ const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 export default function ProfileScreen() {
   const { colors, isDark, toggleTheme } = useTheme();
-  const { user, token, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, token, isAuthenticated, logout } = useAuth();
   const { t, lang } = useLanguage();
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
-
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.replace("/auth");
-    }
-  }, [isAuthenticated, isLoading]);
 
   const handleLogout = () => {
     Alert.alert(t.signOut, "Are you sure you want to sign out?", [
