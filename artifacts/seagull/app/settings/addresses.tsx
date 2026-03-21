@@ -94,7 +94,7 @@ const aStyles = StyleSheet.create({
 export default function AddressesScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const { getAuthToken } = useAuth();
+  const { token } = useAuth();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
@@ -105,7 +105,7 @@ export default function AddressesScreen() {
 
   const fetchAddresses = useCallback(async () => {
     try {
-      const token = await getAuthToken();
+      
       const res = await fetch(`${API_URL}/api/users/addresses`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -118,7 +118,7 @@ export default function AddressesScreen() {
 
   const handleSetDefault = async (id: number) => {
     try {
-      const token = await getAuthToken();
+      
       await fetch(`${API_URL}/api/users/addresses/${id}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -134,7 +134,7 @@ export default function AddressesScreen() {
       {
         text: "Delete", style: "destructive", onPress: async () => {
           try {
-            const token = await getAuthToken();
+            
             await fetch(`${API_URL}/api/users/addresses/${id}`, {
               method: "DELETE",
               headers: { Authorization: `Bearer ${token}` },
@@ -153,7 +153,7 @@ export default function AddressesScreen() {
     }
     setSaving(true);
     try {
-      const token = await getAuthToken();
+      
       const res = await fetch(`${API_URL}/api/users/addresses`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

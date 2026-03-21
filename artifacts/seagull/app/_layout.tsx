@@ -19,6 +19,7 @@ import { setBaseUrl } from "@workspace/api-client-react";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import { FavoritesProvider } from "@/context/FavoritesContext";
 
 setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 
@@ -95,13 +96,15 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <AuthProvider>
-              <CartProvider>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                  <KeyboardProvider>
-                    <RootLayoutNav />
-                  </KeyboardProvider>
-                </GestureHandlerRootView>
-              </CartProvider>
+              <FavoritesProvider>
+                <CartProvider>
+                  <GestureHandlerRootView style={{ flex: 1 }}>
+                    <KeyboardProvider>
+                      <RootLayoutNav />
+                    </KeyboardProvider>
+                  </GestureHandlerRootView>
+                </CartProvider>
+              </FavoritesProvider>
             </AuthProvider>
           </ThemeProvider>
         </QueryClientProvider>

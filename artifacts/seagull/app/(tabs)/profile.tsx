@@ -157,7 +157,7 @@ export default function ProfileScreen() {
               <MenuItem
                 icon={<MaterialCommunityIcons name="heart" size={18} color="#E8604C" />}
                 label="Favorites"
-                onPress={() => {}}
+                onPress={() => router.push("/settings/favorites")}
                 color="#E8604C"
               />
             </View>
@@ -180,14 +180,14 @@ export default function ProfileScreen() {
             <MenuItem
               icon={<Ionicons name="card" size={18} color="#27AE60" />}
               label="Payment Methods"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/payment-methods")}
               color="#27AE60"
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<MaterialCommunityIcons name="ticket-percent" size={18} color="#D4AF37" />}
               label="Promo Codes"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/promo-codes")}
               color="#D4AF37"
             />
           </View>
@@ -217,7 +217,7 @@ export default function ProfileScreen() {
               icon={<Ionicons name="language" size={18} color={colors.primary} />}
               label="Language"
               value="English"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/language")}
               color={colors.primary}
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
@@ -239,21 +239,21 @@ export default function ProfileScreen() {
             <MenuItem
               icon={<Ionicons name="help-circle" size={18} color={colors.primary} />}
               label="Help Center"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/help")}
               color={colors.primary}
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="chatbubble" size={18} color="#27AE60" />}
               label="Contact Us"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/contact")}
               color="#27AE60"
             />
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
             <MenuItem
               icon={<Ionicons name="information-circle" size={18} color={colors.textMuted} />}
               label="About Sea Gull"
-              onPress={() => {}}
+              onPress={() => router.push("/settings/about")}
               color={colors.textMuted}
             />
           </View>

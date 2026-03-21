@@ -27,6 +27,7 @@ import Animated, {
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { useFavorites } from "@/context/FavoritesContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
@@ -127,6 +128,7 @@ interface AnimatedProductCardProps {
 function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
   const { colors } = useTheme();
   const { addItem, setBranchId } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const scale = useSharedValue(1);
 
   const animStyle = useAnimatedStyle(() => ({
@@ -244,12 +246,24 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
                 </Text>
               )}
             </View>
-            <Pressable
-              onPress={handleAddToCart}
-              style={[styles.addButton, { backgroundColor: colors.primary }]}
-            >
-              <Ionicons name="add" size={20} color="#fff" />
-            </Pressable>
+            <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
+              <Pressable
+                onPress={() => toggleFavorite(product.id)}
+                style={[styles.heartBtn, { borderColor: isFavorite(product.id) ? "#EF4444" : colors.border }]}
+              >
+                <MaterialCommunityIcons
+                  name={isFavorite(product.id) ? "heart" : "heart-outline"}
+                  size={16}
+                  color={isFavorite(product.id) ? "#EF4444" : colors.textMuted}
+                />
+              </Pressable>
+              <Pressable
+                onPress={handleAddToCart}
+                style={[styles.addButton, { backgroundColor: colors.primary }]}
+              >
+                <Ionicons name="add" size={20} color="#fff" />
+              </Pressable>
+            </View>
           </View>
         </View>
       </Pressable>
@@ -778,6 +792,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heartBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },

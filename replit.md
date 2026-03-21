@@ -1,5 +1,47 @@
 # Workspace
 
+## Sea Gull Restaurant App
+
+A semi-production-ready premium restaurant ordering mobile app (Expo/React Native) with Express.js/PostgreSQL backend.
+
+### Completed Features
+- Full menu with category browsing, search, best sellers, featured items
+- Favorites system (heart toggle on product cards, persisted via AsyncStorage)
+- Cart, checkout, order placement
+- Real-time order tracking via WebSocket + animated rider map
+- Rider GPS dashboard at `API_URL/rider` (web page for delivery agents)
+- Loyalty points system
+- All settings screens fully functional:
+  - Personal Information (edit name, email)
+  - Saved Addresses (CRUD)
+  - Favorites (shows saved dishes with add-to-cart)
+  - Order History (links to orders tab)
+  - Payment Methods (Visa/Meeza demo cards + other methods)
+  - Promo Codes (WELCOME20, SEAGULL50, FREEDEL)
+  - Language (English active, others coming soon)
+  - Notifications (push/email toggles)
+  - Help Center (FAQ accordion by category)
+  - Contact Us (Call, WhatsApp, Email + message form)
+  - About Sea Gull (story, values, awards, social links)
+  - Dark Mode toggle
+- Egypt payment methods: Cash, Visa/Mastercard, Meeza, Fawry, Vodafone Cash, InstaPay
+
+### What Needs to Be Added for Full Production
+- Real menu data from the client (products, images, prices)
+- Real delivery coordinates (real branch addresses)
+- Payment gateway integration (Fawry, Vodafone Cash, InstaPay, Meeza)
+
+### Rider Dashboard Architecture
+The delivery tracking system works as follows:
+1. Express API server serves a web page at `/rider`
+2. Rider opens this URL in their smartphone browser
+3. They enter their name and the Order ID assigned to them
+4. Browser requests GPS permission and begins tracking via `navigator.geolocation.watchPosition()`
+5. Location updates are sent to the server via Socket.io every few seconds
+6. Server broadcasts to all subscribers of that order room
+7. Customer's Expo app receives updates and shows rider position on live tracking map
+8. Rider can also tap status buttons (On The Way / Near You / Delivered) to update order status
+
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.

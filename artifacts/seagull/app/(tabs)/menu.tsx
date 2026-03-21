@@ -18,6 +18,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
+import { useFavorites } from "@/context/FavoritesContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 
 const { width } = Dimensions.get("window");
@@ -38,6 +39,7 @@ interface ProductRowItemProps {
 function ProductRowItem({ product, index }: ProductRowItemProps) {
   const { colors } = useTheme();
   const { addItem, setBranchId } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const handleAddToCart = () => {
     setBranchId(1);
@@ -100,12 +102,24 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
             )}
           </View>
         </View>
-        <Pressable
-          onPress={handleAddToCart}
-          style={[styles.rowAddButton, { backgroundColor: colors.primary }]}
-        >
-          <Ionicons name="add" size={22} color="#fff" />
-        </Pressable>
+        <View style={styles.rowButtons}>
+          <Pressable
+            onPress={() => toggleFavorite(product.id)}
+            style={[styles.heartButton, { borderColor: isFavorite(product.id) ? "#EF4444" : colors.border }]}
+          >
+            <MaterialCommunityIcons
+              name={isFavorite(product.id) ? "heart" : "heart-outline"}
+              size={18}
+              color={isFavorite(product.id) ? "#EF4444" : colors.textMuted}
+            />
+          </Pressable>
+          <Pressable
+            onPress={handleAddToCart}
+            style={[styles.rowAddButton, { backgroundColor: colors.primary }]}
+          >
+            <Ionicons name="add" size={22} color="#fff" />
+          </Pressable>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -385,9 +399,25 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     textDecorationLine: "line-through",
   },
+  rowButtons: {
+    flexDirection: "column",
+    gap: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingRight: 8,
+  },
+  heartButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   rowAddButton: {
-    width: 42,
-    alignSelf: "stretch",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },

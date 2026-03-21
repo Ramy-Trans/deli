@@ -23,7 +23,7 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8080";
 export default function ProfileSettingsScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const { getAuthToken } = useAuth();
+  const { token } = useAuth();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
@@ -33,9 +33,9 @@ export default function ProfileSettingsScreen() {
   const [phone, setPhone] = useState("");
 
   useEffect(() => {
+    if (!token) { setLoading(false); return; }
     (async () => {
       try {
-        const token = await getAuthToken();
         const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -48,7 +48,7 @@ export default function ProfileSettingsScreen() {
       } catch {}
       setLoading(false);
     })();
-  }, []);
+  }, [token]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -57,10 +57,9 @@ export default function ProfileSettingsScreen() {
     }
     setSaving(true);
     try {
-      const token = await getAuthToken();
       const res = await fetch(`${API_URL}/api/users/me`, {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), email: email.trim() || undefined }),
       });
       if (res.ok) {
@@ -113,7 +112,7 @@ export default function ProfileSettingsScreen() {
       </LinearGradient>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={[styles.section, { backgroundColor: colors.cardBackground }]}>
+        <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PERSONAL INFORMATION</Text>
 
           <View style={styles.field}>

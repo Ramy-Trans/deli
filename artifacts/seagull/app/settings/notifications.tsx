@@ -37,7 +37,7 @@ const SETTINGS: Array<{ key: keyof NotifPrefs; title: string; desc: string; icon
 export default function NotificationsScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const { getAuthToken } = useAuth();
+  const { token } = useAuth();
   const router = useRouter();
 
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ export default function NotificationsScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const token = await getAuthToken();
+        
         const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -78,7 +78,7 @@ export default function NotificationsScreen() {
     setPrefs(updated);
     setSaving(true);
     try {
-      const token = await getAuthToken();
+      
       await fetch(`${API_URL}/api/users/me`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
