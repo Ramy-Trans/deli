@@ -140,7 +140,11 @@ export default function OrderDetailScreen() {
       const res = await fetch(`${API_URL}/api/orders/${id}/messages`, {
         headers: { Authorization: `Bearer ${authToken}` },
       });
-      if (res.ok) setMessages(await res.json());
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data);
+        setTimeout(() => chatListRef.current?.scrollToEnd({ animated: false }), 50);
+      }
     } catch {}
   };
 
@@ -149,15 +153,33 @@ export default function OrderDetailScreen() {
     if (!text || chatSending) return;
     setChatSending(true);
     setChatInput("");
+    const optimistic = {
+      id: Date.now(),
+      senderType: "customer",
+      senderName: "You",
+      message: text,
+      createdAt: new Date().toISOString(),
+      _pending: true,
+    };
+    setMessages(prev => [...prev, optimistic]);
+    setTimeout(() => chatListRef.current?.scrollToEnd({ animated: true }), 50);
     try {
       await fetch(`${API_URL}/api/orders/${id}/messages`, {
         method: "POST",
         headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ message: text }),
       });
+      await loadMessages();
     } catch {}
     setChatSending(false);
   };
+
+  useEffect(() => {
+    if (!chatVisible) return;
+    loadMessages();
+    const t = setInterval(loadMessages, 4000);
+    return () => clearInterval(t);
+  }, [chatVisible, id]);
 
   useEffect(() => { fetchOrder(); }, [id]);
 
@@ -168,7 +190,7 @@ export default function OrderDetailScreen() {
     const connect = () => {
       try {
         joined = false;
-        const ws = new WebSocket(`${wsBase}/socket.io/?EIO=4&transport=websocket`);
+        const ws = new WebSocket(`${wsBase}/api/socket.io/?EIO=4&transport=websocket`);
         wsRef.current = ws;
         ws.onopen = () => {};
         ws.onmessage = (event) => {
@@ -191,7 +213,7 @@ export default function OrderDetailScreen() {
               if (evtName === "driver-location") setDriverLocation(evtData);
               if (evtName === "eta-update") setEta(evtData.eta);
               if (evtName === "driver-assigned") fetchOrder(true);
-              if (evtName === "chat-message") setMessages(prev => [...prev, evtData]);
+              if (evtName === "chat-message") setMessages(prev => prev.some(m => m.id === evtData.id) ? prev : [...prev.filter(m => !m._pending), evtData]);
             } catch {}
           }
         };

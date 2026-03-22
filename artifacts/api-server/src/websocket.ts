@@ -29,6 +29,7 @@ let io: SocketServer | null = null;
 
 export function initWebSocket(server: HttpServer): SocketServer {
   io = new SocketServer(server, {
+    path: "/api/socket.io",
     cors: {
       origin: "*",
       methods: ["GET", "POST"],

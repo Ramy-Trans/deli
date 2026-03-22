@@ -44,6 +44,7 @@ export default function RiderDashboard() {
   const [messages, setMessages] = useState<any[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [chatSending, setChatSending] = useState(false);
+  const [lastReadCount, setLastReadCount] = useState(0);
   const chatBottomRef = useRef<HTMLDivElement>(null);
   const watchRef = useRef<number | null>(null);
 
@@ -85,12 +86,14 @@ export default function RiderDashboard() {
     };
   }, []);
 
-  const loadMessages = async (orderId: number) => {
+  const loadMessages = async (orderId: number): Promise<number> => {
     try {
       const msgs = await riderFetch(`/api/rider/orders/${orderId}/messages`);
       setMessages(msgs);
       setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+      return (msgs as any[]).filter(m => m.senderType === "customer").length;
     } catch {}
+    return 0;
   };
 
   const sendChatMessage = async (orderId: number, e?: FormEvent) => {
@@ -140,10 +143,15 @@ export default function RiderDashboard() {
 
   useEffect(() => {
     if (!chatOpen || !activeOrder) return;
-    loadMessages(activeOrder.id);
-    const t = setInterval(() => loadMessages(activeOrder.id), 5_000);
+    loadMessages(activeOrder.id).then((count) => {
+      setLastReadCount(prev => Math.max(prev, count));
+    });
+    const t = setInterval(() => loadMessages(activeOrder.id), 4_000);
     return () => clearInterval(t);
   }, [chatOpen, activeOrder?.id]);
+
+  const customerMsgCount = messages.filter(m => m.senderType === "customer").length;
+  const unreadCount = chatOpen ? 0 : Math.max(0, customerMsgCount - lastReadCount);
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
@@ -217,7 +225,10 @@ export default function RiderDashboard() {
                   onStatus={(s) => updateStatus(activeOrder.id, s)}
                 />
                 <button
-                  onClick={() => setChatOpen(o => !o)}
+                  onClick={() => {
+                    setChatOpen(o => !o);
+                    if (!chatOpen) setLastReadCount(customerMsgCount);
+                  }}
                   style={{
                     width: "100%", background: chatOpen ? "rgba(15,188,212,0.18)" : "rgba(15,188,212,0.08)",
                     border: `1px solid ${chatOpen ? "rgba(15,188,212,0.5)" : "rgba(15,188,212,0.2)"}`,
@@ -228,9 +239,9 @@ export default function RiderDashboard() {
                 >
                   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                   {chatOpen ? "Close Chat" : "Chat with Customer"}
-                  {messages.filter(m => m.senderType === "customer").length > 0 && !chatOpen && (
+                  {unreadCount > 0 && (
                     <span style={{ marginLeft: "auto", background: "#EF4444", color: "#fff", borderRadius: 10, padding: "1px 7px", fontSize: 11 }}>
-                      {messages.filter(m => m.senderType === "customer").length}
+                      {unreadCount} new
                     </span>
                   )}
                 </button>
