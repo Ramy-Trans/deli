@@ -46,28 +46,29 @@ export default function RiderLoginPage() {
       <div style={{
         position: "relative", zIndex: 1,
         display: "flex", flexDirection: "column", alignItems: "center",
-        paddingTop: 70, gap: 14,
+        paddingTop: "max(40px, 10vh)", gap: 14, paddingLeft: 16, paddingRight: 16,
       }}>
         <div style={{
-          width: 100, height: 100, borderRadius: 32,
+          width: "clamp(80px, 20vw, 100px)", height: "clamp(80px, 20vw, 100px)", borderRadius: 32,
           background: "rgba(255,255,255,0.12)", backdropFilter: "blur(12px)",
           border: "2px solid rgba(34,197,94,0.5)",
           display: "flex", alignItems: "center", justifyContent: "center",
           boxShadow: "0 8px 32px rgba(0,0,0,0.3)", overflow: "hidden",
         }}>
-          <img src="/admin/logo.png" alt="Seagull" style={{ width: 70, height: 70, objectFit: "contain" }} />
+          <img src="/admin/logo.png" alt="Seagull" style={{ width: "70%", height: "70%", objectFit: "contain" }} />
         </div>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#fff", letterSpacing: -0.5 }}>Rider Portal</div>
-          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 4 }}>Sea Gull Restaurant · Delivery</div>
+          <div style={{ fontSize: "clamp(22px, 6vw, 28px)", fontWeight: 800, color: "#fff", letterSpacing: -0.5 }}>Rider Portal</div>
+          <div style={{ fontSize: "clamp(12px, 3vw, 13px)", color: "rgba(255,255,255,0.55)", marginTop: 4, maxWidth: "90vw" }}>Sea Gull Restaurant · Delivery</div>
         </div>
       </div>
 
       <div style={{
         position: "relative", zIndex: 1,
-        margin: "32px 20px 0",
+        margin: "clamp(16px, 6vw, 32px) clamp(16px, 5vw, 20px) 0",
+        maxWidth: "420px", width: "100%", alignSelf: "center",
         background: "rgba(22, 34, 54, 0.95)", borderRadius: 24,
-        padding: "28px 24px 32px",
+        padding: "clamp(20px, 5vw, 28px) clamp(16px, 4vw, 24px) clamp(24px, 5vw, 32px)",
         border: "1px solid rgba(255,255,255,0.08)",
         boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
       }}>
@@ -169,6 +170,35 @@ export default function RiderLoginPage() {
             )}
           </button>
         </form>
+
+        <div style={{
+          borderTop: "1px solid rgba(255,255,255,0.1)",
+          paddingTop: 16, marginTop: 16,
+          textAlign: "center",
+        }}>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", marginBottom: 10 }}>
+            Managing the restaurant?
+          </div>
+          <a
+            href="/admin/"
+            style={{
+              color: "#D4AF37", textDecoration: "none", fontSize: 14, fontWeight: 600,
+              padding: "8px 16px", borderRadius: 8, border: "1px solid rgba(212,175,55,0.3)",
+              display: "inline-block", cursor: "pointer", transition: "all 0.2s",
+              background: "rgba(212,175,55,0.08)",
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = "rgba(212,175,55,0.15)";
+              e.currentTarget.style.borderColor = "rgba(212,175,55,0.6)";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = "rgba(212,175,55,0.08)";
+              e.currentTarget.style.borderColor = "rgba(212,175,55,0.3)";
+            }}
+          >
+            Sign in as Admin
+          </a>
+        </div>
       </div>
 
       <div style={{
@@ -182,7 +212,12 @@ export default function RiderLoginPage() {
         </div>
       </div>
 
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 480px) {
+          body { font-size: 14px; }
+        }
+      `}</style>
     </div>
   );
 }
