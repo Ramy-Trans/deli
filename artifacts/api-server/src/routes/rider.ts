@@ -7,8 +7,9 @@ import {
   orderItemsTable,
   orderStatusHistoryTable,
 } from "@workspace/db/schema";
-import { eq, desc, isNull, or } from "drizzle-orm";
+import { eq, desc, isNull, or, and, inArray } from "drizzle-orm";
 import crypto from "crypto";
+import { emitOrderStatusUpdate, emitDriverAssigned, emitRiderLocation } from "../websocket.js";
 
 const router = Router();
 
@@ -88,6 +89,26 @@ router.patch("/location", requireRider, async (req: any, res) => {
       .update(ridersTable)
       .set({ currentLatitude: String(latitude), currentLongitude: String(longitude) })
       .where(eq(ridersTable.id, req.rider.id));
+
+    const [activeOrder] = await db
+      .select()
+      .from(ordersTable)
+      .where(
+        and(
+          eq(ordersTable.riderId, req.rider.id),
+          inArray(ordersTable.status, ["rider_assigned", "picked_up", "on_the_way", "near_customer"] as any[])
+        )
+      )
+      .limit(1);
+
+    if (activeOrder) {
+      emitRiderLocation(activeOrder.id, {
+        latitude,
+        longitude,
+        timestamp: Date.now(),
+      });
+    }
+
     res.json({ success: true });
   } catch {
     res.status(500).json({ error: "Failed to update location" });
@@ -166,6 +187,15 @@ router.post("/orders/:id/accept", requireRider, async (req: any, res) => {
       orderId, status: "rider_assigned" as any, note: `Accepted by rider: ${req.riderUser.name}`,
     });
 
+    emitDriverAssigned(orderId, {
+      name: req.riderUser.name,
+      phone: req.riderUser.phone,
+      rating: req.rider.rating,
+      vehicleType: req.rider.vehicleType,
+      profileImageUrl: req.rider.profileImageUrl,
+    });
+    emitOrderStatusUpdate(orderId, "rider_assigned");
+
     res.json({ success: true });
   } catch (err) {
     req.log?.error(err);
@@ -196,6 +226,8 @@ router.patch("/orders/:id/status", requireRider, async (req: any, res) => {
     await db.insert(orderStatusHistoryTable).values({
       orderId, status: status as any, note: `Updated by rider: ${req.riderUser.name}`,
     });
+
+    emitOrderStatusUpdate(orderId, status);
 
     res.json({ success: true });
   } catch (err) {

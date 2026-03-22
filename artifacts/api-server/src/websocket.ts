@@ -105,6 +105,15 @@ export function emitDriverAssigned(
   io.to(`order:${orderId}`).emit("driver-assigned", { orderId, ...riderInfo });
 }
 
+export function emitRiderLocation(orderId: number, location: DriverLocation) {
+  if (!io) return;
+  orderRooms.set(orderId, location);
+  io.to(`order:${orderId}`).emit("driver-location", location);
+  const eta = calculateETA(location, orderId);
+  io.to(`order:${orderId}`).emit("eta-update", { eta, orderId });
+  checkProximity(orderId, location);
+}
+
 function calculateETA(location: DriverLocation, orderId: number): number {
   return Math.floor(Math.random() * 15) + 5;
 }
