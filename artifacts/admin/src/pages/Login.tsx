@@ -169,6 +169,35 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        <div style={{
+          borderTop: "1px solid rgba(255,255,255,0.1)",
+          paddingTop: 16, marginTop: 16,
+          textAlign: "center",
+        }}>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", marginBottom: 10 }}>
+            Are you a delivery agent?
+          </div>
+          <a
+            href="/admin/rider"
+            style={{
+              color: "#D4AF37", textDecoration: "none", fontSize: 14, fontWeight: 600,
+              padding: "8px 16px", borderRadius: 8, border: "1px solid rgba(212,175,55,0.3)",
+              display: "inline-block", cursor: "pointer", transition: "all 0.2s",
+              background: "rgba(212,175,55,0.08)",
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = "rgba(212,175,55,0.15)";
+              e.currentTarget.style.borderColor = "rgba(212,175,55,0.6)";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = "rgba(212,175,55,0.08)";
+              e.currentTarget.style.borderColor = "rgba(212,175,55,0.3)";
+            }}
+          >
+            Sign in as Rider
+          </a>
+        </div>
       </div>
 
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
