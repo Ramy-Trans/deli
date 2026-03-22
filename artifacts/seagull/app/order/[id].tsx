@@ -8,6 +8,12 @@ import {
   ActivityIndicator,
   Animated,
   RefreshControl,
+  Linking,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  FlatList,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -105,6 +111,11 @@ export default function OrderDetailScreen() {
   const [eta, setEta] = useState<number | undefined>(undefined);
   const [driverLocation, setDriverLocation] = useState<any>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [chatVisible, setChatVisible] = useState(false);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatSending, setChatSending] = useState(false);
+  const chatListRef = useRef<FlatList<any>>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -122,6 +133,30 @@ export default function OrderDetailScreen() {
     } catch {}
     setLoading(false);
     setRefreshing(false);
+  };
+
+  const loadMessages = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/orders/${id}/messages`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (res.ok) setMessages(await res.json());
+    } catch {}
+  };
+
+  const sendMessage = async () => {
+    const text = chatInput.trim();
+    if (!text || chatSending) return;
+    setChatSending(true);
+    setChatInput("");
+    try {
+      await fetch(`${API_URL}/api/orders/${id}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+    } catch {}
+    setChatSending(false);
   };
 
   useEffect(() => { fetchOrder(); }, [id]);
@@ -156,6 +191,7 @@ export default function OrderDetailScreen() {
               if (evtName === "driver-location") setDriverLocation(evtData);
               if (evtName === "eta-update") setEta(evtData.eta);
               if (evtName === "driver-assigned") fetchOrder(true);
+              if (evtName === "chat-message") setMessages(prev => [...prev, evtData]);
             } catch {}
           }
         };
@@ -288,11 +324,23 @@ export default function OrderDetailScreen() {
                     {order.rider.rating ?? "4.8"} · {order.rider.vehicleType ?? "Motorcycle"}
                   </Text>
                 </View>
+                {order.rider.vehiclePlate && (
+                  <View style={styles.plateRow}>
+                    <MaterialCommunityIcons name="card-account-details-outline" size={12} color={colors.textSecondary} />
+                    <Text style={[styles.plateText, { color: colors.textSecondary }]}>{order.rider.vehiclePlate}</Text>
+                  </View>
+                )}
               </View>
-              <TouchableOpacity style={[styles.callBtn, { backgroundColor: colors.oceanBlue }]}>
+              <TouchableOpacity
+                style={[styles.callBtn, { backgroundColor: colors.oceanBlue }]}
+                onPress={() => order.rider.phone && Linking.openURL(`tel:${order.rider.phone}`)}
+              >
                 <MaterialCommunityIcons name="phone" size={20} color="#fff" />
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.callBtn, { backgroundColor: colors.navyDeep, marginLeft: 8 }]}>
+              <TouchableOpacity
+                style={[styles.callBtn, { backgroundColor: colors.navyDeep, marginLeft: 8 }]}
+                onPress={() => { loadMessages(); setChatVisible(true); }}
+              >
                 <MaterialCommunityIcons name="chat" size={20} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -403,9 +451,105 @@ export default function OrderDetailScreen() {
           </View>
         )}
       </ScrollView>
+
+      <Modal visible={chatVisible} animationType="slide" onRequestClose={() => setChatVisible(false)}>
+        <KeyboardAvoidingView
+          style={{ flex: 1, backgroundColor: colors.background }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
+        >
+          <View style={[chatStyles.header, { backgroundColor: colors.navyDeep }]}>
+            <TouchableOpacity onPress={() => setChatVisible(false)} style={chatStyles.closeBtn}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color="#fff" />
+            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={chatStyles.headerTitle}>{order?.rider?.name ?? "Rider"}</Text>
+              <Text style={chatStyles.headerSub}>Delivery chat</Text>
+            </View>
+            <View style={[chatStyles.onlineDot, { backgroundColor: "#22C55E" }]} />
+          </View>
+
+          <FlatList
+            ref={chatListRef}
+            data={messages}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={{ padding: 16, flexGrow: 1 }}
+            onContentSizeChange={() => chatListRef.current?.scrollToEnd({ animated: true })}
+            ListEmptyComponent={
+              <View style={chatStyles.emptyChat}>
+                <MaterialCommunityIcons name="chat-outline" size={48} color={colors.textSecondary} />
+                <Text style={[chatStyles.emptyChatText, { color: colors.textSecondary }]}>
+                  No messages yet. Say hi!
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const isMe = item.senderType === "customer";
+              return (
+                <View style={[chatStyles.bubble, isMe ? chatStyles.bubbleRight : chatStyles.bubbleLeft]}>
+                  {!isMe && (
+                    <Text style={[chatStyles.bubbleSender, { color: colors.textSecondary }]}>{item.senderName}</Text>
+                  )}
+                  <View style={[
+                    chatStyles.bubbleBody,
+                    { backgroundColor: isMe ? colors.oceanBlue : colors.surface },
+                  ]}>
+                    <Text style={[chatStyles.bubbleText, { color: isMe ? "#fff" : colors.text }]}>
+                      {item.message}
+                    </Text>
+                  </View>
+                  <Text style={[chatStyles.bubbleTime, { color: colors.textSecondary }]}>
+                    {new Date(item.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" })}
+                  </Text>
+                </View>
+              );
+            }}
+          />
+
+          <View style={[chatStyles.inputRow, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+            <TextInput
+              style={[chatStyles.input, { color: colors.text, backgroundColor: colors.background }]}
+              placeholder="Type a message..."
+              placeholderTextColor={colors.textSecondary}
+              value={chatInput}
+              onChangeText={setChatInput}
+              onSubmitEditing={sendMessage}
+              returnKeyType="send"
+              multiline
+            />
+            <TouchableOpacity
+              onPress={sendMessage}
+              disabled={chatSending || !chatInput.trim()}
+              style={[chatStyles.sendBtn, { backgroundColor: colors.oceanBlue, opacity: chatInput.trim() ? 1 : 0.4 }]}
+            >
+              <MaterialCommunityIcons name="send" size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
+
+const chatStyles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16, gap: 12 },
+  closeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
+  headerTitle: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  headerSub: { color: "rgba(255,255,255,0.6)", fontSize: 12 },
+  onlineDot: { width: 10, height: 10, borderRadius: 5 },
+  emptyChat: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80, gap: 12 },
+  emptyChatText: { fontSize: 14, fontWeight: "500" },
+  bubble: { marginBottom: 12, maxWidth: "80%" },
+  bubbleRight: { alignSelf: "flex-end", alignItems: "flex-end" },
+  bubbleLeft: { alignSelf: "flex-start", alignItems: "flex-start" },
+  bubbleSender: { fontSize: 11, fontWeight: "600", marginBottom: 3, marginLeft: 8 },
+  bubbleBody: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
+  bubbleText: { fontSize: 15, lineHeight: 20 },
+  bubbleTime: { fontSize: 10, marginTop: 3, marginHorizontal: 8 },
+  inputRow: { flexDirection: "row", alignItems: "flex-end", padding: 12, borderTopWidth: 1, gap: 10 },
+  input: { flex: 1, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, maxHeight: 100 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+});
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -426,6 +570,8 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
   riderRating: { fontSize: 12 },
   callBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  plateRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
+  plateText: { fontSize: 11, fontWeight: "600", letterSpacing: 0.5 },
   itemRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   qtyBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, minWidth: 32, alignItems: "center" },
   qtyText: { color: "#fff", fontSize: 12, fontWeight: "700" },

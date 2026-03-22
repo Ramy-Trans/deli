@@ -114,6 +114,14 @@ export function emitRiderLocation(orderId: number, location: DriverLocation) {
   checkProximity(orderId, location);
 }
 
+export function emitChatMessage(
+  orderId: number,
+  message: Record<string, unknown>
+) {
+  if (!io) return;
+  io.to(`order:${orderId}`).emit("chat-message", message);
+}
+
 function calculateETA(location: DriverLocation, orderId: number): number {
   return Math.floor(Math.random() * 15) + 5;
 }

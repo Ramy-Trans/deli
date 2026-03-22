@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { riderFetch, logoutRider, getRiderData } from "@/lib/api";
+import type { FormEvent } from "react";
 import {
   Bike, MapPin, Package, Truck, CheckCircle, Clock, LogOut,
   Wifi, WifiOff, RefreshCw, ChevronRight, Navigation,
@@ -39,6 +40,11 @@ export default function RiderDashboard() {
   const [updating, setUpdating] = useState<number | null>(null);
   const [gpsActive, setGpsActive] = useState(false);
   const [gpsError, setGpsError] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatSending, setChatSending] = useState(false);
+  const chatBottomRef = useRef<HTMLDivElement>(null);
   const watchRef = useRef<number | null>(null);
 
   const load = (quiet = false) => {
@@ -79,6 +85,30 @@ export default function RiderDashboard() {
     };
   }, []);
 
+  const loadMessages = async (orderId: number) => {
+    try {
+      const msgs = await riderFetch(`/api/rider/orders/${orderId}/messages`);
+      setMessages(msgs);
+      setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    } catch {}
+  };
+
+  const sendChatMessage = async (orderId: number, e?: FormEvent) => {
+    e?.preventDefault();
+    const text = chatInput.trim();
+    if (!text || chatSending) return;
+    setChatSending(true);
+    setChatInput("");
+    try {
+      await riderFetch(`/api/rider/orders/${orderId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ message: text }),
+      });
+      await loadMessages(orderId);
+    } catch {}
+    setChatSending(false);
+  };
+
   const acceptOrder = async (orderId: number) => {
     setUpdating(orderId);
     try {
@@ -107,6 +137,13 @@ export default function RiderDashboard() {
   const available = orders.filter(o => o.riderId === null);
   const name = riderData?.user?.name ?? "Rider";
   const activeOrder = myOrders.find(o => !["delivered", "completed", "cancelled"].includes(o.status));
+
+  useEffect(() => {
+    if (!chatOpen || !activeOrder) return;
+    loadMessages(activeOrder.id);
+    const t = setInterval(() => loadMessages(activeOrder.id), 5_000);
+    return () => clearInterval(t);
+  }, [chatOpen, activeOrder?.id]);
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
@@ -179,6 +216,88 @@ export default function RiderDashboard() {
                   updating={updating === activeOrder.id}
                   onStatus={(s) => updateStatus(activeOrder.id, s)}
                 />
+                <button
+                  onClick={() => setChatOpen(o => !o)}
+                  style={{
+                    width: "100%", background: chatOpen ? "rgba(15,188,212,0.18)" : "rgba(15,188,212,0.08)",
+                    border: `1px solid ${chatOpen ? "rgba(15,188,212,0.5)" : "rgba(15,188,212,0.2)"}`,
+                    borderRadius: 14, padding: "10px 16px", color: "#0FBCD4",
+                    fontSize: 13, fontWeight: 700, cursor: "pointer",
+                    display: "flex", alignItems: "center", gap: 8, marginTop: 8,
+                  }}
+                >
+                  <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  {chatOpen ? "Close Chat" : "Chat with Customer"}
+                  {messages.filter(m => m.senderType === "customer").length > 0 && !chatOpen && (
+                    <span style={{ marginLeft: "auto", background: "#EF4444", color: "#fff", borderRadius: 10, padding: "1px 7px", fontSize: 11 }}>
+                      {messages.filter(m => m.senderType === "customer").length}
+                    </span>
+                  )}
+                </button>
+
+                {chatOpen && (
+                  <div style={{ marginTop: 8, background: "#162236", border: "1px solid rgba(15,188,212,0.2)", borderRadius: 18, overflow: "hidden" }}>
+                    <div style={{ padding: "12px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", gap: 8 }}>
+                      <svg width="14" height="14" fill="none" stroke="#0FBCD4" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: "#0FBCD4" }}>Chat</span>
+                      <span style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginLeft: 4 }}>{activeOrder.orderNumber}</span>
+                    </div>
+
+                    <div style={{ height: 260, overflowY: "auto", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
+                      {messages.length === 0 && (
+                        <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.3)", fontSize: 13 }}>
+                          No messages yet
+                        </div>
+                      )}
+                      {messages.map(msg => {
+                        const isMe = msg.senderType === "rider";
+                        return (
+                          <div key={msg.id} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+                            {!isMe && <span style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", marginBottom: 2, marginLeft: 8 }}>{msg.senderName}</span>}
+                            <div style={{
+                              maxWidth: "78%", padding: "8px 13px", borderRadius: 16,
+                              background: isMe ? "linear-gradient(135deg,#0FBCD4,#0a8fa0)" : "rgba(255,255,255,0.08)",
+                              color: "#fff", fontSize: 13, lineHeight: 1.4,
+                            }}>
+                              {msg.message}
+                            </div>
+                            <span style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, marginLeft: 8, marginRight: 8 }}>
+                              {new Date(msg.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      <div ref={chatBottomRef} />
+                    </div>
+
+                    <form
+                      onSubmit={(e) => sendChatMessage(activeOrder.id, e)}
+                      style={{ display: "flex", gap: 8, padding: "10px 12px", borderTop: "1px solid rgba(255,255,255,0.06)" }}
+                    >
+                      <input
+                        value={chatInput}
+                        onChange={e => setChatInput(e.target.value)}
+                        placeholder="Type a message..."
+                        style={{
+                          flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+                          borderRadius: 22, padding: "9px 14px", color: "#fff", fontSize: 13, outline: "none",
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={chatSending || !chatInput.trim()}
+                        style={{
+                          background: chatInput.trim() ? "linear-gradient(135deg,#0FBCD4,#0a8fa0)" : "rgba(255,255,255,0.08)",
+                          border: "none", borderRadius: 22, padding: "9px 18px",
+                          color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer",
+                          opacity: chatSending ? 0.6 : 1,
+                        }}
+                      >
+                        Send
+                      </button>
+                    </form>
+                  </div>
+                )}
               </div>
             )}
 

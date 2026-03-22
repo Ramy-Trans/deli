@@ -7,10 +7,11 @@ import {
   usersTable,
   branchesTable,
   ridersTable,
+  orderMessagesTable,
 } from "@workspace/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, asc } from "drizzle-orm";
 import { getUserIdFromToken } from "../lib/auth.js";
-import { emitOrderStatusUpdate } from "../websocket.js";
+import { emitOrderStatusUpdate, emitChatMessage } from "../websocket.js";
 import crypto from "crypto";
 
 const router = Router();
@@ -107,6 +108,7 @@ router.get("/:id", async (req, res) => {
           phone: riderRow.user?.phone,
           rating: riderRow.rider.rating,
           vehicleType: riderRow.rider.vehicleType,
+          vehiclePlate: riderRow.rider.vehiclePlate,
           profileImageUrl: riderRow.rider.profileImageUrl,
           currentLatitude: riderRow.rider.currentLatitude,
           currentLongitude: riderRow.rider.currentLongitude,
@@ -328,6 +330,71 @@ function getStatusNote(status: string): string {
   };
   return notes[status] ?? `Status updated to ${status}`;
 }
+
+router.get("/:id/messages", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const [order] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(and(eq(ordersTable.id, Number(req.params.id)), eq(ordersTable.userId, userId)))
+      .limit(1);
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const msgs = await db
+      .select()
+      .from(orderMessagesTable)
+      .where(eq(orderMessagesTable.orderId, order.id))
+      .orderBy(asc(orderMessagesTable.createdAt));
+
+    res.json(msgs);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch messages" });
+  }
+});
+
+router.post("/:id/messages", async (req, res) => {
+  try {
+    const userId = getUserIdFromToken(req);
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const [order] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(and(eq(ordersTable.id, Number(req.params.id)), eq(ordersTable.userId, userId)))
+      .limit(1);
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const [user] = await db
+      .select({ name: usersTable.name })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1);
+
+    const { message } = req.body;
+    if (!message?.trim()) return res.status(400).json({ error: "Message required" });
+
+    const [msg] = await db
+      .insert(orderMessagesTable)
+      .values({
+        orderId: order.id,
+        senderType: "customer",
+        senderId: userId,
+        senderName: user?.name ?? "Customer",
+        message: message.trim(),
+      })
+      .returning();
+
+    emitChatMessage(order.id, msg);
+    res.json(msg);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to send message" });
+  }
+});
 
 router.post("/:id/cancel", async (req, res) => {
   try {

@@ -6,10 +6,11 @@ import {
   ordersTable,
   orderItemsTable,
   orderStatusHistoryTable,
+  orderMessagesTable,
 } from "@workspace/db/schema";
-import { eq, desc, isNull, or, and, inArray } from "drizzle-orm";
+import { eq, desc, isNull, or, and, inArray, asc } from "drizzle-orm";
 import crypto from "crypto";
-import { emitOrderStatusUpdate, emitDriverAssigned, emitRiderLocation } from "../websocket.js";
+import { emitOrderStatusUpdate, emitDriverAssigned, emitRiderLocation, emitChatMessage } from "../websocket.js";
 
 const router = Router();
 
@@ -233,6 +234,61 @@ router.patch("/orders/:id/status", requireRider, async (req: any, res) => {
   } catch (err) {
     req.log?.error(err);
     res.status(500).json({ error: "Failed to update order status" });
+  }
+});
+
+router.get("/orders/:id/messages", requireRider, async (req: any, res) => {
+  try {
+    const orderId = Number(req.params.id);
+    const [order] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(and(eq(ordersTable.id, orderId), eq(ordersTable.riderId, req.rider.id)))
+      .limit(1);
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const msgs = await db
+      .select()
+      .from(orderMessagesTable)
+      .where(eq(orderMessagesTable.orderId, orderId))
+      .orderBy(asc(orderMessagesTable.createdAt));
+
+    res.json(msgs);
+  } catch (err) {
+    req.log?.error(err);
+    res.status(500).json({ error: "Failed to fetch messages" });
+  }
+});
+
+router.post("/orders/:id/messages", requireRider, async (req: any, res) => {
+  try {
+    const orderId = Number(req.params.id);
+    const [order] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(and(eq(ordersTable.id, orderId), eq(ordersTable.riderId, req.rider.id)))
+      .limit(1);
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const { message } = req.body;
+    if (!message?.trim()) return res.status(400).json({ error: "Message required" });
+
+    const [msg] = await db
+      .insert(orderMessagesTable)
+      .values({
+        orderId,
+        senderType: "rider",
+        senderId: req.rider.id,
+        senderName: req.riderUser.name ?? "Rider",
+        message: message.trim(),
+      })
+      .returning();
+
+    emitChatMessage(orderId, msg);
+    res.json(msg);
+  } catch (err) {
+    req.log?.error(err);
+    res.status(500).json({ error: "Failed to send message" });
   }
 });
 

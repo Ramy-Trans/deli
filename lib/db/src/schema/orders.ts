@@ -102,6 +102,16 @@ export const orderStatusHistoryTable = pgTable("order_status_history", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const orderMessagesTable = pgTable("order_messages", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  senderType: text("sender_type").notNull(),
+  senderId: integer("sender_id").notNull(),
+  senderName: text("sender_name").notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({
   id: true,
   createdAt: true,
