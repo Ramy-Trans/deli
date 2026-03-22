@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
@@ -73,7 +74,7 @@ function OrderCard({ order, index }: { order: any; index: number }) {
   const isActive = !["completed", "cancelled", "refunded", "failed_delivery"].includes(order.status);
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 80).springify()}>
+    <Animated.View entering={FadeIn.delay(index * 50).duration(300)}>
       <Pressable
         onPress={() => router.push({ pathname: "/order/[id]", params: { id: order.id } })}
         style={[styles.orderCard, { backgroundColor: colors.surface }]}
@@ -150,7 +151,17 @@ export default function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
 
-  const { data: orders, isLoading } = useGetOrders();
+  const { data: orders, isLoading, refetch } = useGetOrders({
+    query: { enabled: isAuthenticated, staleTime: 0 },
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (isAuthenticated) {
+        refetch();
+      }
+    }, [isAuthenticated, refetch])
+  );
 
   if (!isAuthenticated) {
     return (
