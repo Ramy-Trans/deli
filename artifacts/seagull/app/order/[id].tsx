@@ -129,33 +129,20 @@ export default function OrderDetailScreen() {
   useEffect(() => {
     if (!id) return;
     const wsBase = API_URL.replace(/^http/, "ws");
-    let joined = false;
     const connect = () => {
       try {
-        joined = false;
         const ws = new WebSocket(`${wsBase}/socket.io/?EIO=4&transport=websocket`);
         wsRef.current = ws;
-        ws.onopen = () => {};
+        ws.onopen = () => ws.send(`42["join-order",${id}]`);
         ws.onmessage = (event) => {
           const text = event.data as string;
-          // EIO4 open handshake
-          if (text.startsWith("0")) { ws.send("40"); return; }
-          // socket.io namespace connected → now join the order room
-          if (text.startsWith("40") && !joined) {
-            joined = true;
-            ws.send(`42["join-order",${Number(id)}]`);
-            return;
-          }
-          // heartbeat ping
           if (text === "2") { ws.send("3"); return; }
-          // events
           if (text.startsWith("42")) {
             try {
               const [evtName, evtData] = JSON.parse(text.slice(2));
               if (evtName === "order-status") { setCurrentStatus(evtData.status); fetchOrder(true); }
               if (evtName === "driver-location") setDriverLocation(evtData);
               if (evtName === "eta-update") setEta(evtData.eta);
-              if (evtName === "driver-assigned") fetchOrder(true);
             } catch {}
           }
         };
@@ -211,7 +198,7 @@ export default function OrderDetailScreen() {
   }
 
   const cfg = STATUS_CONFIG[currentStatus] ?? STATUS_CONFIG.accepted;
-  const isActive = ["accepted", "preparing", "ready", "rider_assigned", "picked_up", "on_the_way", "near_customer"].includes(currentStatus);
+  const isActive = ["accepted", "preparing", "ready", "on_the_way", "near_customer"].includes(currentStatus);
   const canCancel = ["payment_pending", "accepted"].includes(currentStatus);
   const isDelivery = order.type === "delivery";
   const etaMinutes = eta ?? (order.estimatedDeliveryTime

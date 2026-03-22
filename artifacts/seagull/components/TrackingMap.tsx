@@ -45,10 +45,8 @@ const STATUS_DRIVER_PROGRESS: Record<string, number> = {
   payment_pending: 0,
   accepted: 0,
   preparing: 0,
-  ready: 0.08,
-  rider_assigned: 0.15,
-  picked_up: 0.3,
-  on_the_way: 0.55,
+  ready: 0.1,
+  on_the_way: 0.5,
   near_customer: 0.85,
   delivered: 1,
   cancelled: 0,
@@ -102,7 +100,7 @@ export default function TrackingMap({
   const drvX = driverPos.x * mapW;
   const drvY = driverPos.y * MAP_HEIGHT;
 
-  const isActive = ["rider_assigned", "picked_up", "on_the_way", "near_customer"].includes(status);
+  const isActive = ["on_the_way", "near_customer"].includes(status);
   const isDelivered = status === "delivered";
 
   return (
