@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
@@ -63,7 +63,7 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
   const discountedPrice = product.discountedPrice ? parseFloat(product.discountedPrice) || 0 : null;
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
+    <Animated.View entering={FadeIn.delay(index * 40).duration(250)}>
       <Pressable
         onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
         style={[styles.productRow, { backgroundColor: colors.surface }]}
@@ -139,6 +139,12 @@ export default function MenuScreen() {
   const FILTERS = useFilters();
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchText, setSearchText] = useState("");
+
+  useEffect(() => {
+    if (params.categoryId) {
+      setSelectedCategory(parseInt(params.categoryId));
+    }
+  }, [params.categoryId]);
 
   const { data: categories } = useGetCategories();
   const { data: products, isLoading } = useGetProducts({
@@ -265,6 +271,11 @@ export default function MenuScreen() {
             styles.productsList,
             { paddingBottom: Platform.OS === "web" ? 100 : 100 + insets.bottom },
           ]}
+          removeClippedSubviews={Platform.OS !== "web"}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          initialNumToRender={8}
+          updateCellsBatchingPeriod={50}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <MaterialCommunityIcons name="fish-off" size={60} color={colors.textMuted} />

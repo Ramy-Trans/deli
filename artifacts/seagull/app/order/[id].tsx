@@ -84,7 +84,7 @@ export default function OrderDetailScreen() {
   const router = useRouter();
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const { getAuthToken } = useAuth();
+  const { token: authToken } = useAuth();
   const { t } = useLanguage();
 
   const STATUS_CONFIG: Record<string, { label: string; icon: string; color: string; desc: string }> = {
@@ -111,9 +111,8 @@ export default function OrderDetailScreen() {
   const fetchOrder = async (quiet = false) => {
     try {
       if (!quiet) setLoading(true);
-      const token = await getAuthToken();
       const res = await fetch(`${API_URL}/api/orders/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${authToken}` },
       });
       if (res.ok) {
         const data = await res.json();
@@ -160,10 +159,9 @@ export default function OrderDetailScreen() {
 
   const handleSimulate = async () => {
     try {
-      const token = await getAuthToken();
       const res = await fetch(`${API_URL}/api/orders/${id}/simulate`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${authToken}` },
       });
       if (res.ok) { const data = await res.json(); setCurrentStatus(data.status); fetchOrder(true); }
     } catch {}
@@ -172,10 +170,9 @@ export default function OrderDetailScreen() {
   const doCancel = async () => {
     setShowCancelConfirm(false);
     try {
-      const token = await getAuthToken();
       await fetch(`${API_URL}/api/orders/${id}/cancel`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ reason: "Cancelled by customer" }),
       });
       fetchOrder(true);

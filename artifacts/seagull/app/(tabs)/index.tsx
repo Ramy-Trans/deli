@@ -21,7 +21,6 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withTiming,
-  FadeInDown,
   FadeIn,
 } from "react-native-reanimated";
 import { useTheme } from "@/context/ThemeContext";
@@ -154,7 +153,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(index * 80).springify()}
+      entering={FadeIn.delay(index * 50).duration(300)}
       style={animStyle}
     >
       <Pressable

@@ -137,6 +137,7 @@ export default function AuthScreen() {
                 onChangeText={(v) => { setName(v); setError(""); }}
                 autoFocus
                 autoCapitalize="words"
+                keyboardType="default"
               />
             </View>
           )}
