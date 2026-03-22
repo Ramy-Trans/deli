@@ -34,10 +34,19 @@ function StatusStep({ statusKey, current, isLast, colors, cfg }: {
   colors: (typeof Colors)["light"];
   cfg: { label: string; icon: string; color: string; desc: string };
 }) {
-  const currentIdx = STEP_STATUSES.indexOf(current === "near_customer" ? "on_the_way" : current);
+  const STATUS_TO_STEP: Record<string, string> = {
+    near_customer: "on_the_way",
+    picked_up: "on_the_way",
+    rider_assigned: "ready",
+    waiting_rider: "ready",
+    packed: "ready",
+    completed: "delivered",
+  };
+  const mappedCurrent = STATUS_TO_STEP[current] ?? current;
+  const currentIdx = STEP_STATUSES.indexOf(mappedCurrent);
   const stepIdx = STEP_STATUSES.indexOf(statusKey);
   const isDone = stepIdx <= currentIdx;
-  const isCurrent = STEP_STATUSES[currentIdx] === statusKey || (current === "near_customer" && statusKey === "on_the_way");
+  const isCurrent = STEP_STATUSES[currentIdx] === statusKey;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
