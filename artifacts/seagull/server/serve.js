@@ -1,17 +1,13 @@
 /**
- * Standalone production server for Expo static builds.
- *
- * Serves the output of build.js (static-build/) with two special routes:
- * - GET / or /manifest with expo-platform header → platform manifest JSON
- * - GET / without expo-platform → landing page HTML
- * Everything else falls through to static file serving from ./static-build/.
- *
- * Zero external dependencies — uses only Node.js built-ins (http, fs, path).
+ * Standalone production server for Expo static builds + DELIVERY TRACKING
  */
 
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+
+// ✅ IMPORTANT: Node 18+ has fetch built-in
+// If error happens, tell me
 
 const STATIC_ROOT = path.resolve(__dirname, "..", "static-build");
 const TEMPLATE_PATH = path.resolve(__dirname, "templates", "landing-page.html");
@@ -35,6 +31,10 @@ const MIME_TYPES = {
   ".map": "application/json",
 };
 
+// ================= DRIVER LOCATION STORAGE =================
+let driverLocation = { lat: 30.0444, lng: 31.2357 };
+
+// ================= HELPERS =================
 function getAppName() {
   try {
     const appJsonPath = path.resolve(__dirname, "..", "app.json");
@@ -104,6 +104,43 @@ function serveStaticFile(urlPath, res) {
   res.end(content);
 }
 
+// ================= NEW: ROUTE API =================
+async function handleRoute(req, res, url) {
+  const driverLat = url.searchParams.get("driverLat");
+  const driverLng = url.searchParams.get("driverLng");
+  const userLat = url.searchParams.get("userLat");
+  const userLng = url.searchParams.get("userLng");
+
+  try {
+    const response = await fetch(
+      "https://api.openrouteservice.org/v2/directions/driving-car",
+      {
+        method: "POST",
+        headers: {
+          Authorization:
+            "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImE2MTRlMjAyMDdkYjQzZjE4NTRjYWI4N2VhYmVmZjM2IiwiaCI6Im11cm11cjY0In0",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          coordinates: [
+            [parseFloat(driverLng), parseFloat(driverLat)],
+            [parseFloat(userLng), parseFloat(userLat)],
+          ],
+        }),
+      },
+    );
+
+    const data = await response.json();
+
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(data));
+  } catch (err) {
+    res.writeHead(500);
+    res.end(JSON.stringify({ error: "Route failed" }));
+  }
+}
+
+// ================= SERVER =================
 const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, "utf-8");
 const appName = getAppName();
 
@@ -115,8 +152,42 @@ const server = http.createServer((req, res) => {
     pathname = pathname.slice(basePath.length) || "/";
   }
 
+  // ================= NEW ENDPOINTS =================
+
+  // GET DRIVER LOCATION
+  if (pathname === "/driver-location" && req.method === "GET") {
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(JSON.stringify(driverLocation));
+  }
+
+  // UPDATE DRIVER LOCATION
+  if (pathname === "/update-location" && req.method === "POST") {
+    let body = "";
+
+    req.on("data", (chunk) => (body += chunk));
+
+    req.on("end", () => {
+      try {
+        driverLocation = JSON.parse(body);
+      } catch {}
+
+      res.writeHead(200);
+      res.end("OK");
+    });
+
+    return;
+  }
+
+  // ROUTE API
+  if (pathname === "/route" && req.method === "GET") {
+    return handleRoute(req, res, url);
+  }
+
+  // ================= ORIGINAL LOGIC =================
+
   if (pathname === "/" || pathname === "/manifest") {
     const platform = req.headers["expo-platform"];
+
     if (platform === "ios" || platform === "android") {
       return serveManifest(platform, res);
     }
@@ -131,5 +202,5 @@ const server = http.createServer((req, res) => {
 
 const port = parseInt(process.env.PORT || "3000", 10);
 server.listen(port, "0.0.0.0", () => {
-  console.log(`Serving static Expo build on port ${port}`);
+  console.log(`Server running on port ${port}`);
 });
