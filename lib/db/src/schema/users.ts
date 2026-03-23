@@ -7,6 +7,7 @@ import {
   integer,
   pgEnum,
 } from "drizzle-orm/pg-core";
+import { branchesTable } from "./branches";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -33,6 +34,7 @@ export const usersTable = pgTable("users", {
   referralCode: text("referral_code"),
   referredBy: integer("referred_by"),
   fcmToken: text("fcm_token"),
+  branchId: integer("branch_id").references(() => branchesTable.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

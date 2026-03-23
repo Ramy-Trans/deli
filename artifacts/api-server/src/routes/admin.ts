@@ -13,52 +13,82 @@ import crypto from "crypto";
 
 const router = Router();
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@seagull.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "SeaGull@Admin2025!";
-const ADMIN_TOKEN = "admin-" + crypto.createHash("sha256").update(ADMIN_EMAIL + ADMIN_PASSWORD).digest("hex").slice(0, 24);
+function hashPassword(pw: string): string {
+  return crypto.createHash("sha256").update(pw + "seagull_salt").digest("hex");
+}
+
+interface AdminSession {
+  userId: number | null;
+  branchId: number | null;
+  email: string;
+}
+
+const sessions = new Map<string, AdminSession>();
+
+const SUPER_ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@seagull.com";
+const SUPER_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "SeaGull@Admin2025!";
 
 function requireAdmin(req: any, res: any, next: any) {
-  const auth = req.headers.authorization;
-  if (auth !== `Bearer ${ADMIN_TOKEN}`) {
+  const auth = req.headers.authorization ?? "";
+  const token = auth.replace("Bearer ", "").trim();
+  const session = sessions.get(token);
+  if (!session) {
     return res.status(401).json({ error: "Unauthorized" });
   }
+  req.adminSession = session;
   next();
 }
 
-router.post("/login", (req, res) => {
+router.post("/login", async (req, res) => {
   const { email, password } = req.body;
-  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password required" });
+  }
+
+  if (email === SUPER_ADMIN_EMAIL && password === SUPER_ADMIN_PASSWORD) {
+    const token = "sadmin-" + crypto.randomBytes(24).toString("hex");
+    sessions.set(token, { userId: null, branchId: null, email });
+    return res.json({ token, branchId: null, email, isSuperAdmin: true });
+  }
+
+  const pwHash = hashPassword(password);
+  const [user] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, email))
+    .limit(1);
+
+  if (!user || user.role !== "admin" || user.passwordHash !== pwHash) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
-  res.json({ token: ADMIN_TOKEN });
+
+  const token = "admin-" + crypto.randomBytes(24).toString("hex");
+  sessions.set(token, { userId: user.id, branchId: user.branchId ?? null, email });
+
+  const branch = user.branchId
+    ? await db.select().from(branchesTable).where(eq(branchesTable.id, user.branchId)).limit(1).then(r => r[0])
+    : null;
+
+  return res.json({ token, branchId: user.branchId ?? null, branchName: branch?.name ?? null, email, isSuperAdmin: false });
 });
 
 router.get("/stats", requireAdmin, async (req, res) => {
   try {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
+    const session: AdminSession = req.adminSession;
+    const branchId = session.branchId;
 
-    const [totalOrdersRow] = await db.select({ count: count() }).from(ordersTable);
-    const [todayOrdersRow] = await db
-      .select({ count: count() })
-      .from(ordersTable)
-      .where(gte(ordersTable.createdAt, startOfDay));
+    const branchFilter = branchId ? eq(ordersTable.branchId, branchId) : undefined;
+    const branchAndDate = branchId
+      ? and(gte(ordersTable.createdAt, startOfDay), eq(ordersTable.branchId, branchId))
+      : gte(ordersTable.createdAt, startOfDay);
 
-    const [todayRevenueRow] = await db
-      .select({ total: sum(ordersTable.total) })
-      .from(ordersTable)
-      .where(gte(ordersTable.createdAt, startOfDay));
-
-    const [activeRidersRow] = await db
-      .select({ count: count() })
-      .from(ridersTable)
-      .where(eq(ridersTable.status, "available" as any));
-
-    const [onlineRidersRow] = await db
-      .select({ count: count() })
-      .from(ridersTable)
-      .where(eq(ridersTable.status, "busy" as any));
-
+    const [totalOrdersRow] = await db.select({ count: count() }).from(ordersTable).where(branchFilter);
+    const [todayOrdersRow] = await db.select({ count: count() }).from(ordersTable).where(branchAndDate);
+    const [todayRevenueRow] = await db.select({ total: sum(ordersTable.total) }).from(ordersTable).where(branchAndDate);
+    const [activeRidersRow] = await db.select({ count: count() }).from(ridersTable).where(eq(ridersTable.status, "available" as any));
+    const [onlineRidersRow] = await db.select({ count: count() }).from(ridersTable).where(eq(ridersTable.status, "busy" as any));
     const [totalRidersRow] = await db.select({ count: count() }).from(ridersTable);
 
     res.json({
@@ -68,6 +98,7 @@ router.get("/stats", requireAdmin, async (req, res) => {
       availableRiders: Number(activeRidersRow.count),
       deliveringRiders: Number(onlineRidersRow.count),
       totalRiders: Number(totalRidersRow.count),
+      branchId: branchId ?? null,
     });
   } catch (err) {
     req.log.error(err);
@@ -77,9 +108,14 @@ router.get("/stats", requireAdmin, async (req, res) => {
 
 router.get("/orders", requireAdmin, async (req, res) => {
   try {
+    const session: AdminSession = req.adminSession;
+    const branchId = session.branchId;
+    const branchFilter = branchId ? eq(ordersTable.branchId, branchId) : undefined;
+
     const orders = await db
       .select()
       .from(ordersTable)
+      .where(branchFilter)
       .orderBy(desc(ordersTable.createdAt))
       .limit(100);
 

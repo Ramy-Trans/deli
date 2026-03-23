@@ -24,7 +24,15 @@ export default function DashboardPage() {
     return () => clearInterval(t);
   }, []);
 
-  const logout = () => { localStorage.removeItem("admin_token"); window.location.reload(); };
+  const branchName = localStorage.getItem("admin_branch_name");
+  const isBranchAdmin = !!localStorage.getItem("admin_branch_id");
+
+  const logout = () => {
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_branch_id");
+    localStorage.removeItem("admin_branch_name");
+    window.location.reload();
+  };
 
   return (
     <div style={{ minHeight: "100vh", background: "#0A1628", display: "flex", flexDirection: "column" }}>
@@ -46,7 +54,9 @@ export default function DashboardPage() {
             </div>
             <div>
               <div style={{ fontSize: 20, fontWeight: 800, color: "#fff", letterSpacing: -0.3 }}>Seagull Admin</div>
-              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 1 }}>Restaurant Dashboard</div>
+              <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 1 }}>
+                {branchName ? `📍 ${branchName}` : "All Branches"}
+              </div>
             </div>
           </div>
           <button

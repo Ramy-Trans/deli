@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api";
 import { KeyRound, Mail, AlertTriangle, LogIn } from "lucide-react";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("admin@seagull.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -19,6 +19,10 @@ export default function LoginPage() {
         headers: { Authorization: "" },
       });
       localStorage.setItem("admin_token", data.token);
+      if (data.branchId) localStorage.setItem("admin_branch_id", String(data.branchId));
+      else localStorage.removeItem("admin_branch_id");
+      if (data.branchName) localStorage.setItem("admin_branch_name", data.branchName);
+      else localStorage.removeItem("admin_branch_name");
       window.location.href = window.location.pathname.replace(/\/login.*/, "/");
     } catch {
       setError("Invalid email or password. Please try again.");
@@ -83,7 +87,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="admin@seagull.com"
+                placeholder="e.g. zamalek@seagull.com"
                 autoComplete="username"
                 required
                 style={{
