@@ -147,6 +147,8 @@ router.post("/", async (req, res) => {
       total,
       scheduledFor,
       isContactless,
+      deliveryLatitude,
+      deliveryLongitude,
     } = req.body;
 
     const discount = loyaltyPointsToUse ? loyaltyPointsToUse * 0.1 : 0;
@@ -177,6 +179,8 @@ router.post("/", async (req, res) => {
         isContactless: isContactless ?? false,
         scheduledFor: scheduledFor ? new Date(scheduledFor) : null,
         estimatedDeliveryTime: new Date(Date.now() + 35 * 60 * 1000),
+        deliveryLatitude: deliveryLatitude ? deliveryLatitude.toString() : null,
+        deliveryLongitude: deliveryLongitude ? deliveryLongitude.toString() : null,
       })
       .returning();
 

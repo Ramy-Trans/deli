@@ -336,7 +336,17 @@ export default function OrderDetailScreen() {
       >
         {isDelivery && isActive && (
           <View style={{ marginTop: 16 }}>
-            <TrackingMap driverLocation={driverLocation} status={currentStatus} eta={etaMinutes} />
+            <TrackingMap
+              driverLocation={driverLocation}
+              status={currentStatus}
+              eta={etaMinutes}
+              branchLat={order.branch?.latitude ? parseFloat(order.branch.latitude) : null}
+              branchLng={order.branch?.longitude ? parseFloat(order.branch.longitude) : null}
+              deliveryLat={order.deliveryLatitude ? parseFloat(order.deliveryLatitude) : null}
+              deliveryLng={order.deliveryLongitude ? parseFloat(order.deliveryLongitude) : null}
+              riderInitialLat={order.rider?.currentLatitude ? parseFloat(order.rider.currentLatitude) : null}
+              riderInitialLng={order.rider?.currentLongitude ? parseFloat(order.rider.currentLongitude) : null}
+            />
           </View>
         )}
 

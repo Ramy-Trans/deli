@@ -10,6 +10,7 @@ import notificationsRouter from "./notifications.js";
 import couponsRouter from "./coupons.js";
 import adminRouter from "./admin.js";
 import riderRouter from "./rider.js";
+import routeRouter from "./route.js";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use("/notifications", notificationsRouter);
 router.use("/coupons", couponsRouter);
 router.use("/admin", adminRouter);
 router.use("/rider", riderRouter);
+router.use("/route", routeRouter);
 
 export default router;

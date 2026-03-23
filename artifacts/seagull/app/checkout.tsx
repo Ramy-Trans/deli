@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,11 +14,32 @@ import { router } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import * as Location from "expo-location";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
+
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+
+function haversineKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const DELIVERY_FEE = 25;
 const SERVICE_FEE = 10;
@@ -37,7 +58,7 @@ const PAYMENT_METHODS = [
 export default function CheckoutScreen() {
   const { colors } = useTheme();
   const { user, isAuthenticated } = useAuth();
-  const { items, subtotal, clearCart, branchId } = useCart();
+  const { items, subtotal, clearCart, branchId, setBranchId } = useCart();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
@@ -53,6 +74,56 @@ export default function CheckoutScreen() {
   const [couponError, setCouponError] = useState("");
   const [orderError, setOrderError] = useState("");
   const [addressError, setAddressError] = useState("");
+
+  const [userLat, setUserLat] = useState<number | null>(null);
+  const [userLng, setUserLng] = useState<number | null>(null);
+  const [nearestBranchName, setNearestBranchName] = useState<string | null>(null);
+  const [branchDetecting, setBranchDetecting] = useState(false);
+
+  useEffect(() => {
+    autoDetectNearestBranch();
+  }, []);
+
+  const autoDetectNearestBranch = async () => {
+    if (Platform.OS === "web") return;
+    try {
+      setBranchDetecting(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") return;
+      const loc = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const { latitude, longitude } = loc.coords;
+      setUserLat(latitude);
+      setUserLng(longitude);
+
+      const res = await fetch(`${API_URL}/api/branches`);
+      if (!res.ok) return;
+      const branches: any[] = await res.json();
+      if (!branches.length) return;
+
+      let nearest = branches[0];
+      let minDist = Infinity;
+      for (const branch of branches) {
+        if (!branch.latitude || !branch.longitude) continue;
+        const d = haversineKm(
+          latitude,
+          longitude,
+          parseFloat(branch.latitude),
+          parseFloat(branch.longitude)
+        );
+        if (d < minDist) {
+          minDist = d;
+          nearest = branch;
+        }
+      }
+      setBranchId(nearest.id);
+      setNearestBranchName(nearest.name);
+    } catch {
+    } finally {
+      setBranchDetecting(false);
+    }
+  };
 
   const deliveryFee = orderType === "delivery" ? DELIVERY_FEE : 0;
   const serviceFee = SERVICE_FEE;
@@ -99,6 +170,8 @@ export default function CheckoutScreen() {
       const order = await createOrder.mutateAsync({
         data: {
           branchId: branchId ?? 1,
+          deliveryLatitude: userLat ?? undefined,
+          deliveryLongitude: userLng ?? undefined,
           items: items.map((item) => ({
             productId: item.productId,
             productName: item.productName,
@@ -197,6 +270,23 @@ export default function CheckoutScreen() {
         {orderType === "delivery" && (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.deliveryAddress}</Text>
+
+            {branchDetecting && (
+              <View style={[styles.branchBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <ActivityIndicator size="small" color={colors.oceanBlue} />
+                <Text style={[styles.branchBannerText, { color: colors.textSecondary }]}>
+                  Detecting your nearest branch…
+                </Text>
+              </View>
+            )}
+            {!branchDetecting && nearestBranchName && (
+              <View style={[styles.branchBanner, { backgroundColor: colors.oceanBlue + "18", borderColor: colors.oceanBlue + "40" }]}>
+                <MaterialCommunityIcons name="map-marker-check" size={16} color={colors.oceanBlue} />
+                <Text style={[styles.branchBannerText, { color: colors.oceanBlue }]}>
+                  Nearest branch: <Text style={{ fontWeight: "700" }}>{nearestBranchName}</Text>
+                </Text>
+              </View>
+            )}
             <TextInput
               style={[
                 styles.input,
@@ -451,6 +541,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   orderTypeText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  branchBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 10,
+  },
+  branchBannerText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    flex: 1,
+  },
   input: {
     borderRadius: 12,
     borderWidth: 1.5,

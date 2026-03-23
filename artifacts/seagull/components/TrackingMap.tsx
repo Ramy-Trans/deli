@@ -1,18 +1,17 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  Animated,
-  Easing,
-  Dimensions,
+  ActivityIndicator,
+  Platform,
 } from "react-native";
+import { WebView } from "react-native-webview";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 
-const { width } = Dimensions.get("window");
-const MAP_HEIGHT = 240;
+const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
 interface DriverLocation {
   latitude: number;
@@ -25,215 +24,351 @@ interface TrackingMapProps {
   status: string;
   eta?: number;
   restaurantName?: string;
+  branchLat?: number | null;
+  branchLng?: number | null;
+  deliveryLat?: number | null;
+  deliveryLng?: number | null;
+  riderInitialLat?: number | null;
+  riderInitialLng?: number | null;
 }
 
-function interpolatePosition(
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  t: number
-) {
-  return {
-    x: from.x + (to.x - from.x) * t,
-    y: from.y + (to.y - from.y) * t,
-  };
+function generateLeafletHtml(opts: {
+  isDark: boolean;
+  branchLat: number;
+  branchLng: number;
+  deliveryLat: number;
+  deliveryLng: number;
+  driverLat: number | null;
+  driverLng: number | null;
+  routeCoords: [number, number][];
+  gold: string;
+  ocean: string;
+  aqua: string;
+}): string {
+  const {
+    isDark,
+    branchLat,
+    branchLng,
+    deliveryLat,
+    deliveryLng,
+    driverLat,
+    driverLng,
+    routeCoords,
+    gold,
+    ocean,
+    aqua,
+  } = opts;
+
+  const tileUrl = isDark
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+
+  const bgColor = isDark ? "#0D1B2A" : "#EAF4FF";
+  const routeJson = JSON.stringify(routeCoords);
+  const driverLatStr = driverLat !== null ? String(driverLat) : "null";
+  const driverLngStr = driverLng !== null ? String(driverLng) : "null";
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body, html { width: 100%; height: 100%; background: ${bgColor}; }
+  #map { width: 100%; height: 100%; }
+  .custom-icon { display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+  .rest-icon { background: ${ocean}; width: 36px; height: 36px; border-radius: 18px; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:36px; text-align:center; }
+  .cust-icon { background: ${aqua}; width: 36px; height: 36px; border-radius: 18px; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:36px; text-align:center; }
+  .rider-icon { background: ${gold}; width: 40px; height: 40px; border-radius: 20px; display:flex; align-items:center; justify-content:center; font-size:20px; line-height:40px; text-align:center; animation: pulse 1.5s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 ${gold}80; }
+    70% { box-shadow: 0 0 0 12px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .leaflet-control-attribution { display: none; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+(function() {
+  var map = L.map('map', { zoomControl: false, attributionControl: false });
+
+  L.tileLayer('${tileUrl}', { maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+
+  var branchLatLng = [${branchLat}, ${branchLng}];
+  var customerLatLng = [${deliveryLat}, ${deliveryLng}];
+  var driverLatVal = ${driverLatStr};
+  var driverLngVal = ${driverLngStr};
+
+  var restDiv = L.divIcon({ className: '', html: '<div class="rest-icon">🍽️</div>', iconSize: [36,36], iconAnchor: [18,18] });
+  var custDiv = L.divIcon({ className: '', html: '<div class="cust-icon">🏠</div>', iconSize: [36,36], iconAnchor: [18,18] });
+  var riderDiv = L.divIcon({ className: '', html: '<div class="rider-icon">🏍️</div>', iconSize: [40,40], iconAnchor: [20,20] });
+
+  L.marker(branchLatLng, { icon: restDiv }).addTo(map).bindTooltip('Restaurant', { permanent: false, direction: 'top' });
+  L.marker(customerLatLng, { icon: custDiv }).addTo(map).bindTooltip('Your location', { permanent: false, direction: 'top' });
+
+  window.riderMarker = null;
+  if (driverLatVal !== null && driverLngVal !== null) {
+    window.riderMarker = L.marker([driverLatVal, driverLngVal], { icon: riderDiv }).addTo(map).bindTooltip('Rider', { permanent: false, direction: 'top' });
+  }
+
+  var routeCoords = ${routeJson};
+  if (routeCoords && routeCoords.length > 1) {
+    L.polyline(routeCoords, { color: '${gold}', weight: 5, opacity: 0.85, lineJoin: 'round' }).addTo(map);
+  } else {
+    L.polyline([branchLatLng, customerLatLng], { color: '${gold}', weight: 4, opacity: 0.5, dashArray: '8,8' }).addTo(map);
+  }
+
+  var bounds = L.latLngBounds([branchLatLng, customerLatLng]);
+  if (driverLatVal !== null && driverLngVal !== null) {
+    bounds.extend([driverLatVal, driverLngVal]);
+  }
+  map.fitBounds(bounds, { padding: [40, 40] });
+
+  function handleMessage(evt) {
+    try {
+      var data = JSON.parse(evt.data);
+      if (data.type === 'updateDriver') {
+        if (window.riderMarker) {
+          window.riderMarker.setLatLng([data.lat, data.lng]);
+        } else {
+          window.riderMarker = L.marker([data.lat, data.lng], { icon: riderDiv }).addTo(map).bindTooltip('Rider', { permanent: false, direction: 'top' });
+        }
+      }
+    } catch(e) {}
+  }
+
+  document.addEventListener('message', handleMessage);
+  window.addEventListener('message', handleMessage);
+})();
+</script>
+</body>
+</html>`;
 }
-
-const RESTAURANT_POS = { x: 0.15, y: 0.65 };
-const CUSTOMER_POS = { x: 0.82, y: 0.35 };
-
-const STATUS_DRIVER_PROGRESS: Record<string, number> = {
-  payment_pending: 0,
-  accepted: 0,
-  preparing: 0,
-  ready: 0.1,
-  on_the_way: 0.5,
-  near_customer: 0.85,
-  delivered: 1,
-  cancelled: 0,
-};
 
 export default function TrackingMap({
   driverLocation,
   status,
   eta,
   restaurantName = "Sea Gull Restaurant",
+  branchLat,
+  branchLng,
+  deliveryLat,
+  deliveryLng,
+  riderInitialLat,
+  riderInitialLng,
 }: TrackingMapProps) {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const driverX = useRef(new Animated.Value(0)).current;
-  const driverY = useRef(new Animated.Value(0)).current;
+  const webViewRef = useRef<WebView>(null);
 
-  const [progress, setProgress] = useState(STATUS_DRIVER_PROGRESS[status] ?? 0);
+  const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
+  const [routeDistance, setRouteDistance] = useState<number | null>(null);
+  const [routeDuration, setRouteDuration] = useState<number | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
 
-  useEffect(() => {
-    const p = STATUS_DRIVER_PROGRESS[status] ?? 0;
-    setProgress(p);
-  }, [status]);
-
-  const driverPos = interpolatePosition(RESTAURANT_POS, CUSTOMER_POS, progress);
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.4,
-          duration: 800,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 800,
-          easing: Easing.in(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, []);
-
-  const mapW = width - 32;
-  const restX = RESTAURANT_POS.x * mapW;
-  const restY = RESTAURANT_POS.y * MAP_HEIGHT;
-  const custX = CUSTOMER_POS.x * mapW;
-  const custY = CUSTOMER_POS.y * MAP_HEIGHT;
-  const drvX = driverPos.x * mapW;
-  const drvY = driverPos.y * MAP_HEIGHT;
+  const hasCoords =
+    branchLat != null &&
+    branchLng != null &&
+    deliveryLat != null &&
+    deliveryLng != null;
 
   const isActive = ["on_the_way", "near_customer"].includes(status);
   const isDelivered = status === "delivered";
 
+  useEffect(() => {
+    if (!hasCoords) return;
+    setRouteLoading(true);
+
+    const fromLat = branchLat!;
+    const fromLng = branchLng!;
+    const toLat = deliveryLat!;
+    const toLng = deliveryLng!;
+
+    fetch(
+      `${API_URL}/api/route?fromLat=${fromLat}&fromLng=${fromLng}&toLat=${toLat}&toLng=${toLng}`
+    )
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.coordinates?.length) {
+          setRouteCoords(data.coordinates);
+          setRouteDistance(data.distance ?? null);
+          setRouteDuration(data.duration ?? null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setRouteLoading(false));
+  }, [branchLat, branchLng, deliveryLat, deliveryLng]);
+
+  useEffect(() => {
+    if (!driverLocation || !webViewRef.current) return;
+    const js = `
+      (function() {
+        var evt = { data: JSON.stringify({ type: 'updateDriver', lat: ${driverLocation.latitude}, lng: ${driverLocation.longitude} }) };
+        document.dispatchEvent(new MessageEvent('message', { data: evt.data }));
+        window.dispatchEvent(new MessageEvent('message', { data: evt.data }));
+      })();
+      true;
+    `;
+    webViewRef.current.injectJavaScript(js);
+  }, [driverLocation]);
+
+  const driverLat =
+    driverLocation?.latitude ?? riderInitialLat ?? null;
+  const driverLng =
+    driverLocation?.longitude ?? riderInitialLng ?? null;
+
+  const htmlSource = useMemo(() => {
+    if (!hasCoords) return null;
+    return generateLeafletHtml({
+      isDark,
+      branchLat: branchLat!,
+      branchLng: branchLng!,
+      deliveryLat: deliveryLat!,
+      deliveryLng: deliveryLng!,
+      driverLat: isActive || isDelivered ? driverLat : null,
+      driverLng: isActive || isDelivered ? driverLng : null,
+      routeCoords,
+      gold: colors.gold,
+      ocean: colors.oceanBlue,
+      aqua: colors.aqua,
+    });
+  }, [
+    isDark,
+    branchLat,
+    branchLng,
+    deliveryLat,
+    deliveryLng,
+    routeCoords,
+    colors.gold,
+    colors.oceanBlue,
+    colors.aqua,
+    isActive,
+    isDelivered,
+    driverLat,
+    driverLng,
+  ]);
+
+  const distanceKm =
+    routeDistance != null ? (routeDistance / 1000).toFixed(1) : null;
+  const etaDisplay =
+    eta != null
+      ? `${eta} min`
+      : routeDuration != null
+        ? `${Math.ceil(routeDuration / 60)} min`
+        : "—";
+  const distDisplay = distanceKm ? `${distanceKm} km` : "—";
+
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" }]}>
-      <View style={[styles.mapArea, { width: mapW }]}>
-        <View style={StyleSheet.absoluteFill}>
-          {[0.2, 0.4, 0.6, 0.8].map((v, i) => (
-            <View
-              key={i}
-              style={[
-                styles.gridLine,
-                {
-                  top: v * MAP_HEIGHT,
-                  backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
-                },
-              ]}
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" },
+      ]}
+    >
+      <View style={styles.mapArea}>
+        {hasCoords && htmlSource ? (
+          <>
+            <WebView
+              ref={webViewRef}
+              source={{ html: htmlSource }}
+              style={styles.webview}
+              scrollEnabled={false}
+              bounces={false}
+              originWhitelist={["*"]}
+              javaScriptEnabled
+              domStorageEnabled
+              mixedContentMode="always"
+              onError={() => {}}
             />
-          ))}
-          {[0.2, 0.4, 0.6, 0.8].map((v, i) => (
-            <View
-              key={`v${i}`}
-              style={[
-                styles.gridLineV,
-                {
-                  left: v * mapW,
-                  backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)",
-                },
-              ]}
+            {routeLoading && (
+              <View style={styles.loadingOverlay}>
+                <ActivityIndicator color={colors.gold} size="small" />
+              </View>
+            )}
+          </>
+        ) : (
+          <View
+            style={[
+              styles.placeholder,
+              { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="map-outline"
+              size={40}
+              color={colors.textSecondary}
             />
-          ))}
-        </View>
-
-        <View
-          style={[
-            styles.routeLine,
-            {
-              left: restX,
-              top: restY,
-              width: Math.hypot(custX - restX, custY - restY),
-              transform: [
-                {
-                  rotate: `${Math.atan2(custY - restY, custX - restX) * (180 / Math.PI)}deg`,
-                },
-              ],
-              backgroundColor: colors.oceanBlue + "40",
-            },
-          ]}
-        />
-
-        <View
-          style={[
-            styles.progressLine,
-            {
-              left: restX,
-              top: restY,
-              width: Math.hypot(drvX - restX, drvY - restY),
-              transform: [
-                {
-                  rotate: `${Math.atan2(custY - restY, custX - restX) * (180 / Math.PI)}deg`,
-                },
-              ],
-              backgroundColor: colors.gold,
-            },
-          ]}
-        />
-
-        <View style={[styles.markerContainer, { left: restX - 18, top: restY - 18 }]}>
-          <View style={[styles.markerBg, { backgroundColor: colors.oceanBlue }]}>
-            <MaterialCommunityIcons name="storefront" size={16} color="#fff" />
+            <Text
+              style={[styles.placeholderText, { color: colors.textSecondary }]}
+            >
+              {status === "preparing" || status === "accepted"
+                ? "Map available when rider is on the way"
+                : "Live map"}
+            </Text>
           </View>
-          <Text style={[styles.markerLabel, { color: colors.textSecondary }]}>
-            Restaurant
-          </Text>
-        </View>
-
-        <View style={[styles.markerContainer, { left: custX - 18, top: custY - 22 }]}>
-          <View style={[styles.markerBg, { backgroundColor: colors.aqua }]}>
-            <MaterialCommunityIcons name="home" size={16} color="#fff" />
-          </View>
-          <Text style={[styles.markerLabel, { color: colors.textSecondary }]}>
-            You
-          </Text>
-        </View>
-
-        {isDelivered ? (
-          <View style={[styles.markerContainer, { left: custX - 18, top: custY - 48 }]}>
-            <View style={[styles.markerBg, { backgroundColor: colors.success ?? "#22C55E" }]}>
-              <MaterialCommunityIcons name="check" size={16} color="#fff" />
-            </View>
-          </View>
-        ) : isActive || status === "ready" ? (
-          <View style={[styles.driverContainer, { left: drvX - 20, top: drvY - 20 }]}>
-            <Animated.View
-              style={[
-                styles.driverPulse,
-                {
-                  backgroundColor: colors.gold + "40",
-                  transform: [{ scale: pulseAnim }],
-                },
-              ]}
-            />
-            <View style={[styles.driverMarker, { backgroundColor: colors.gold }]}>
-              <MaterialCommunityIcons name="bike" size={18} color={colors.navyDeep} />
-            </View>
-          </View>
-        ) : null}
+        )}
       </View>
 
-      <View style={[styles.infoRow, { borderTopColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
+      <View
+        style={[
+          styles.infoRow,
+          { borderTopColor: isDark ? "#1E3A5F" : "#D0E7F9" },
+        ]}
+      >
         <View style={styles.infoItem}>
-          <MaterialCommunityIcons name="clock-outline" size={18} color={colors.gold} />
+          <MaterialCommunityIcons
+            name="clock-outline"
+            size={18}
+            color={colors.gold}
+          />
           <Text style={[styles.infoValue, { color: colors.text }]}>
-            {isDelivered ? "Delivered!" : eta ? `${eta} min` : "—"}
+            {isDelivered ? "Delivered!" : etaDisplay}
           </Text>
           <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-            {isDelivered ? "Order complete" : "Estimated time"}
+            {isDelivered ? "Order complete" : "ETA"}
           </Text>
         </View>
-        <View style={[styles.infoDivider, { backgroundColor: isDark ? "#1E3A5F" : "#D0E7F9" }]} />
+
+        <View
+          style={[
+            styles.infoDivider,
+            { backgroundColor: isDark ? "#1E3A5F" : "#D0E7F9" },
+          ]}
+        />
+
         <View style={styles.infoItem}>
-          <MaterialCommunityIcons name="map-marker-distance" size={18} color={colors.gold} />
+          <MaterialCommunityIcons
+            name="map-marker-distance"
+            size={18}
+            color={colors.gold}
+          />
           <Text style={[styles.infoValue, { color: colors.text }]}>
-            {isDelivered ? "0.0 km" : isActive ? `${((1 - progress) * 3.2).toFixed(1)} km` : "—"}
+            {isDelivered ? "0.0 km" : distDisplay}
           </Text>
           <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
-            Distance away
+            Distance
           </Text>
         </View>
-        <View style={[styles.infoDivider, { backgroundColor: isDark ? "#1E3A5F" : "#D0E7F9" }]} />
+
+        <View
+          style={[
+            styles.infoDivider,
+            { backgroundColor: isDark ? "#1E3A5F" : "#D0E7F9" },
+          ]}
+        />
+
         <View style={styles.infoItem}>
-          <MaterialCommunityIcons name="speedometer" size={18} color={colors.gold} />
+          <MaterialCommunityIcons
+            name="speedometer"
+            size={18}
+            color={colors.gold}
+          />
           <Text style={[styles.infoValue, { color: colors.text }]}>
-            {isActive ? "Live" : "—"}
+            {isActive ? "Live" : isDelivered ? "Done" : "—"}
           </Text>
           <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
             Tracking
@@ -252,77 +387,30 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   mapArea: {
-    height: MAP_HEIGHT,
+    height: 240,
     position: "relative",
   },
-  gridLine: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 1,
+  webview: {
+    flex: 1,
+    backgroundColor: "transparent",
   },
-  gridLineV: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    width: 1,
-  },
-  routeLine: {
-    position: "absolute",
-    height: 2,
-    transformOrigin: "left center",
-  },
-  progressLine: {
-    position: "absolute",
-    height: 3,
-    borderRadius: 2,
-    transformOrigin: "left center",
-  },
-  markerContainer: {
-    position: "absolute",
-    alignItems: "center",
-  },
-  markerBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
+    backgroundColor: "rgba(0,0,0,0.15)",
   },
-  markerLabel: {
-    fontSize: 10,
-    marginTop: 2,
-    fontWeight: "600",
-  },
-  driverContainer: {
-    position: "absolute",
-    width: 40,
-    height: 40,
+  placeholder: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
   },
-  driverPulse: {
-    position: "absolute",
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-  },
-  driverMarker: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.4,
-    shadowRadius: 6,
-    elevation: 6,
+  placeholderText: {
+    fontSize: 13,
+    fontWeight: "500",
+    textAlign: "center",
+    paddingHorizontal: 24,
   },
   infoRow: {
     flexDirection: "row",
