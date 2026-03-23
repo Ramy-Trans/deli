@@ -23,24 +23,6 @@ import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
-function haversineKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 const DELIVERY_FEE = 25;
 const SERVICE_FEE = 10;
 const TAX_RATE = 0.14;
@@ -97,28 +79,15 @@ export default function CheckoutScreen() {
       setUserLat(latitude);
       setUserLng(longitude);
 
-      const res = await fetch(`${API_URL}/api/branches`);
+      const res = await fetch(
+        `${API_URL}/api/branches/nearest?userLat=${latitude}&userLng=${longitude}`
+      );
       if (!res.ok) return;
-      const branches: any[] = await res.json();
-      if (!branches.length) return;
-
-      let nearest = branches[0];
-      let minDist = Infinity;
-      for (const branch of branches) {
-        if (!branch.latitude || !branch.longitude) continue;
-        const d = haversineKm(
-          latitude,
-          longitude,
-          parseFloat(branch.latitude),
-          parseFloat(branch.longitude)
-        );
-        if (d < minDist) {
-          minDist = d;
-          nearest = branch;
-        }
+      const nearest = await res.json();
+      if (nearest?.id) {
+        setBranchId(nearest.id);
+        setNearestBranchName(nearest.name);
       }
-      setBranchId(nearest.id);
-      setNearestBranchName(nearest.name);
     } catch {
     } finally {
       setBranchDetecting(false);

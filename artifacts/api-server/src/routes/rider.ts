@@ -47,6 +47,99 @@ function requireRider(req: any, res: any, next: any) {
   });
 }
 
+/**
+ * GET /api/rider/driver-location?riderId=
+ * Returns the last known position of a rider by their DB id.
+ * Mirrors the reference /driver-location endpoint.
+ */
+router.get("/driver-location", async (req, res) => {
+  try {
+    const riderId = Number(req.query.riderId);
+    if (!riderId) return res.status(400).json({ error: "riderId required" });
+
+    const [rider] = await db
+      .select({
+        id: ridersTable.id,
+        currentLatitude: ridersTable.currentLatitude,
+        currentLongitude: ridersTable.currentLongitude,
+        status: ridersTable.status,
+      })
+      .from(ridersTable)
+      .where(eq(ridersTable.id, riderId))
+      .limit(1);
+
+    if (!rider) return res.status(404).json({ error: "Rider not found" });
+
+    res.json({
+      riderId,
+      lat: rider.currentLatitude ? parseFloat(rider.currentLatitude) : null,
+      lng: rider.currentLongitude ? parseFloat(rider.currentLongitude) : null,
+      status: rider.status,
+    });
+  } catch (err) {
+    req.log?.error(err);
+    res.status(500).json({ error: "Failed to get driver location" });
+  }
+});
+
+/**
+ * POST /api/rider/update-location
+ * Body: { riderId, lat, lng, orderId? }
+ * REST-based location push — no WebSocket required from the caller.
+ * Updates DB and broadcasts via WebSocket to any watchers.
+ * Mirrors the reference /update-location endpoint.
+ */
+router.post("/update-location", async (req, res) => {
+  try {
+    const { riderId, lat, lng, orderId } = req.body;
+    if (!riderId || lat == null || lng == null) {
+      return res.status(400).json({ error: "riderId, lat, lng are required" });
+    }
+
+    await db
+      .update(ridersTable)
+      .set({
+        currentLatitude: String(lat),
+        currentLongitude: String(lng),
+      })
+      .where(eq(ridersTable.id, Number(riderId)));
+
+    const targetOrderId = orderId
+      ? Number(orderId)
+      : await (async () => {
+          const [activeOrder] = await db
+            .select({ id: ordersTable.id })
+            .from(ordersTable)
+            .where(
+              and(
+                eq(ordersTable.riderId, Number(riderId)),
+                inArray(ordersTable.status, [
+                  "rider_assigned",
+                  "picked_up",
+                  "on_the_way",
+                  "near_customer",
+                ] as any[])
+              )
+            )
+            .limit(1);
+          return activeOrder?.id ?? null;
+        })();
+
+    if (targetOrderId) {
+      emitRiderLocation(targetOrderId, {
+        latitude: lat,
+        longitude: lng,
+        timestamp: Date.now(),
+      });
+    }
+
+    res.json({ success: true, orderId: targetOrderId });
+  } catch (err) {
+    req.log?.error(err);
+    res.status(500).json({ error: "Failed to update location" });
+  }
+});
+
 router.post("/login", async (req, res) => {
   try {
     const { phone, password } = req.body;
