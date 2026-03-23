@@ -36,8 +36,8 @@ function generateLeafletHtml(opts: {
   isDark: boolean;
   branchLat: number;
   branchLng: number;
-  deliveryLat: number;
-  deliveryLng: number;
+  deliveryLat: number | null;
+  deliveryLng: number | null;
   driverLat: number | null;
   driverLng: number | null;
   routeCoords: [number, number][];
@@ -67,6 +67,8 @@ function generateLeafletHtml(opts: {
   const routeJson = JSON.stringify(routeCoords);
   const driverLatStr = driverLat !== null ? String(driverLat) : "null";
   const driverLngStr = driverLng !== null ? String(driverLng) : "null";
+  const deliveryLatStr = deliveryLat !== null ? String(deliveryLat) : "null";
+  const deliveryLngStr = deliveryLng !== null ? String(deliveryLng) : "null";
 
   return `<!DOCTYPE html>
 <html>
@@ -99,7 +101,8 @@ function generateLeafletHtml(opts: {
   L.tileLayer('${tileUrl}', { maxZoom: 19, subdomains: 'abcd' }).addTo(map);
 
   var branchLatLng = [${branchLat}, ${branchLng}];
-  var customerLatLng = [${deliveryLat}, ${deliveryLng}];
+  var deliveryLatVal = ${deliveryLatStr};
+  var deliveryLngVal = ${deliveryLngStr};
   var driverLatVal = ${driverLatStr};
   var driverLngVal = ${driverLngStr};
 
@@ -108,7 +111,12 @@ function generateLeafletHtml(opts: {
   var riderDiv = L.divIcon({ className: '', html: '<div class="rider-icon">🏍️</div>', iconSize: [40,40], iconAnchor: [20,20] });
 
   L.marker(branchLatLng, { icon: restDiv }).addTo(map).bindTooltip('Restaurant', { permanent: false, direction: 'top' });
-  L.marker(customerLatLng, { icon: custDiv }).addTo(map).bindTooltip('Your location', { permanent: false, direction: 'top' });
+
+  var customerLatLng = null;
+  if (deliveryLatVal !== null && deliveryLngVal !== null) {
+    customerLatLng = [deliveryLatVal, deliveryLngVal];
+    L.marker(customerLatLng, { icon: custDiv }).addTo(map).bindTooltip('Your location', { permanent: false, direction: 'top' });
+  }
 
   window.riderMarker = null;
   if (driverLatVal !== null && driverLngVal !== null) {
@@ -118,15 +126,19 @@ function generateLeafletHtml(opts: {
   var routeCoords = ${routeJson};
   if (routeCoords && routeCoords.length > 1) {
     L.polyline(routeCoords, { color: '${gold}', weight: 5, opacity: 0.85, lineJoin: 'round' }).addTo(map);
-  } else {
+  } else if (customerLatLng) {
     L.polyline([branchLatLng, customerLatLng], { color: '${gold}', weight: 4, opacity: 0.5, dashArray: '8,8' }).addTo(map);
   }
 
-  var bounds = L.latLngBounds([branchLatLng, customerLatLng]);
-  if (driverLatVal !== null && driverLngVal !== null) {
-    bounds.extend([driverLatVal, driverLngVal]);
+  var boundsPoints = [branchLatLng];
+  if (customerLatLng) boundsPoints.push(customerLatLng);
+  if (driverLatVal !== null && driverLngVal !== null) boundsPoints.push([driverLatVal, driverLngVal]);
+
+  if (boundsPoints.length === 1) {
+    map.setView(branchLatLng, 15);
+  } else {
+    map.fitBounds(L.latLngBounds(boundsPoints), { padding: [40, 40] });
   }
-  map.fitBounds(bounds, { padding: [40, 40] });
 
   function handleMessage(evt) {
     try {
@@ -170,34 +182,27 @@ export default function TrackingMap({
   const [routeDuration, setRouteDuration] = useState<number | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
 
-  const hasCoords =
-    branchLat != null &&
-    branchLng != null &&
-    deliveryLat != null &&
-    deliveryLng != null;
+  const hasBranchCoords = branchLat != null && branchLng != null;
+  const hasDeliveryCoords = deliveryLat != null && deliveryLng != null;
+  const hasAllCoords = hasBranchCoords && hasDeliveryCoords;
 
   const isActive = ["on_the_way", "near_customer"].includes(status);
   const isDelivered = status === "delivered";
 
   useEffect(() => {
-    if (!hasCoords) return;
+    if (!hasAllCoords) return;
     setRouteLoading(true);
 
-    const fromLat = branchLat!;
-    const fromLng = branchLng!;
-    const toLat = deliveryLat!;
-    const toLng = deliveryLng!;
-
     fetch(
-      `${API_URL}/api/route?fromLat=${fromLat}&fromLng=${fromLng}&toLat=${toLat}&toLng=${toLng}`
+      `${API_URL}/api/route?fromLat=${branchLat}&fromLng=${branchLng}&toLat=${deliveryLat}&toLng=${deliveryLng}`
     )
       .then((r) => r.json())
-      .then((data) => {
-        if (data.coordinates?.length) {
-          setRouteCoords(data.coordinates);
-          setRouteDistance(data.distance ?? null);
-          setRouteDuration(data.duration ?? null);
+      .then((d) => {
+        if (d.coordinates && d.coordinates.length > 1) {
+          setRouteCoords(d.coordinates);
         }
+        if (d.distance != null) setRouteDistance(d.distance);
+        if (d.duration != null) setRouteDuration(d.duration);
       })
       .catch(() => {})
       .finally(() => setRouteLoading(false));
@@ -222,13 +227,13 @@ export default function TrackingMap({
     driverLocation?.longitude ?? riderInitialLng ?? null;
 
   const htmlSource = useMemo(() => {
-    if (!hasCoords) return null;
+    if (!hasBranchCoords) return null;
     return generateLeafletHtml({
       isDark,
       branchLat: branchLat!,
       branchLng: branchLng!,
-      deliveryLat: deliveryLat!,
-      deliveryLng: deliveryLng!,
+      deliveryLat: deliveryLat ?? null,
+      deliveryLng: deliveryLng ?? null,
       driverLat: isActive || isDelivered ? driverLat : null,
       driverLng: isActive || isDelivered ? driverLng : null,
       routeCoords,
@@ -262,6 +267,24 @@ export default function TrackingMap({
         : "—";
   const distDisplay = distanceKm ? `${distanceKm} km` : "—";
 
+  if (Platform.OS === "web") {
+    return (
+      <View style={[styles.container, { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" }]}>
+        <View style={[styles.mapArea, styles.placeholder, { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" }]}>
+          <MaterialCommunityIcons name="map-outline" size={40} color={colors.textSecondary} />
+          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>Live tracking map</Text>
+        </View>
+        <View style={[styles.infoRow, { borderTopColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
+          <View style={styles.infoItem}>
+            <MaterialCommunityIcons name="clock-outline" size={18} color={colors.gold} />
+            <Text style={[styles.infoValue, { color: colors.text }]}>{etaDisplay}</Text>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>ETA</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View
       style={[
@@ -270,7 +293,7 @@ export default function TrackingMap({
       ]}
     >
       <View style={styles.mapArea}>
-        {hasCoords && htmlSource ? (
+        {hasBranchCoords && htmlSource ? (
           <>
             <WebView
               ref={webViewRef}
@@ -307,7 +330,7 @@ export default function TrackingMap({
             >
               {status === "preparing" || status === "accepted"
                 ? "Map available when rider is on the way"
-                : "Live map"}
+                : "Loading map..."}
             </Text>
           </View>
         )}

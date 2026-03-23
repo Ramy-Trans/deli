@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -30,6 +30,8 @@ import { useFavorites } from "@/context/FavoritesContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetProducts, useGetCategories } from "@workspace/api-client-react";
 import { getLocalizedName, getLocalizedDesc } from "@/utils/localize";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import LocationPickerModal from "@/components/LocationPickerModal";
 
 const { width } = Dimensions.get("window");
 
@@ -257,6 +259,35 @@ export default function HomeScreen() {
   const { totalItems } = useCart();
   const insets = useSafeAreaInsets();
 
+  const [savedAddress, setSavedAddress] = useState<string>("");
+  const [savedLat, setSavedLat] = useState<number | null>(null);
+  const [savedLng, setSavedLng] = useState<number | null>(null);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const addr = await AsyncStorage.getItem("@delivery_address");
+        const lat = await AsyncStorage.getItem("@delivery_lat");
+        const lng = await AsyncStorage.getItem("@delivery_lng");
+        if (addr) setSavedAddress(addr);
+        if (lat) setSavedLat(parseFloat(lat));
+        if (lng) setSavedLng(parseFloat(lng));
+      } catch {}
+    })();
+  }, []);
+
+  const handleLocationAssign = async (address: string, lat: number, lng: number) => {
+    setSavedAddress(address);
+    setSavedLat(lat);
+    setSavedLng(lng);
+    try {
+      await AsyncStorage.setItem("@delivery_address", address);
+      await AsyncStorage.setItem("@delivery_lat", String(lat));
+      await AsyncStorage.setItem("@delivery_lng", String(lng));
+    } catch {}
+  };
+
   const { data: featured, isLoading: featuredLoading } = useGetProducts({
     featured: true,
   });
@@ -283,10 +314,17 @@ export default function HomeScreen() {
               <Text style={[styles.headerGreeting, { textAlign: isRTL ? "right" : "left" }]}>
                 {t.welcome}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}!
               </Text>
-              <View style={[styles.locationRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+              <Pressable
+                onPress={() => setShowLocationPicker(true)}
+                style={[styles.locationRow, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+                hitSlop={8}
+              >
                 <Ionicons name="location" size={12} color="#0FBCD4" />
-                <Text style={styles.locationText}>{t.cairoEgypt}</Text>
-              </View>
+                <Text style={styles.locationText} numberOfLines={1}>
+                  {savedAddress || t.cairoEgypt}
+                </Text>
+                <Ionicons name="chevron-down" size={10} color="#0FBCD4" style={{ marginLeft: 2 }} />
+              </Pressable>
             </View>
           </View>
           <View style={styles.headerRight}>
@@ -447,6 +485,14 @@ export default function HomeScreen() {
           </LinearGradient>
         </Pressable>
       </ScrollView>
+
+      <LocationPickerModal
+        visible={showLocationPicker}
+        onClose={() => setShowLocationPicker(false)}
+        onAssign={handleLocationAssign}
+        initialLat={savedLat}
+        initialLng={savedLng}
+      />
     </View>
   );
 }
@@ -490,6 +536,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.7)",
+    maxWidth: 140,
+    flexShrink: 1,
   },
   headerRight: {
     flexDirection: "row",
