@@ -46,13 +46,13 @@ waitForPort = 8080
 name = "Start Admin Panel"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "PORT=23744 BASE_PATH=/admin/ pnpm --filter @workspace/admin run dev"
-waitForPort = 23744
-
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=3000 BASE_PATH=/admin/ pnpm --filter @workspace/admin run dev"
+waitForPort = 3000
 
 [agent]
 stack = "PNPM_WORKSPACE"
