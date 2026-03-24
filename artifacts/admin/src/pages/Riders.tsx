@@ -258,7 +258,7 @@ export default function RidersPage() {
 
 function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }: any) {
   const color = STATUS_COLOR[rider.status] ?? "#6B7280";
-  const initial = rider.user?.name?.charAt(0)?.toUpperCase() ?? "?";
+  const initial = rider.user?.name?.charAt(0)?.toUpperCase();
 
   return (
     <div style={{ marginBottom: 10, background: "#162236", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, overflow: "hidden" }}>
@@ -270,7 +270,7 @@ function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }:
             border: `2px solid ${color}40`,
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 20, fontWeight: 800, color: "#fff", flexShrink: 0,
-          }}>{initial}</div>
+          }}>{initial ?? <Bike size={22} color={color} />}</div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
