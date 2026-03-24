@@ -12,6 +12,7 @@ import MenuPage from "@/pages/Menu";
 import CheckoutPage from "@/pages/Checkout";
 import OrdersPage from "@/pages/Orders";
 import OrderDetailPage from "@/pages/OrderDetail";
+import GalleryPage from "@/pages/Gallery";
 
 const queryClient = new QueryClient();
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -34,6 +35,7 @@ function App() {
                 <Route path="/checkout" component={CheckoutPage} />
                 <Route path="/orders" component={() => <OrdersPage onAuthRequired={() => setShowAuth(true)} />} />
                 <Route path="/orders/:id" component={OrderDetailPage} />
+                <Route path="/gallery" component={GalleryPage} />
                 <Route component={() => (
                   <div style={{ textAlign: "center", padding: "100px 24px", minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                     <p style={{ fontSize: 72, fontWeight: 900, color: "var(--gray-100)", marginBottom: 8 }}>404</p>

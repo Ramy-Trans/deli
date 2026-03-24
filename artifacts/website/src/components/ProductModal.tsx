@@ -7,7 +7,7 @@ import {
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 
-const FALLBACK_IMG = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=800&q=80&fit=crop";
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1559742811-822873691df8?w=800&q=80&fit=crop";
 
 interface Variant { id: number; name: string; priceModifier: string; }
 interface AddOn { id: number; name: string; price: string; isAvailable: boolean; }

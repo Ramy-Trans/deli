@@ -30,6 +30,7 @@ export default function Navbar({ onAuthClick, onCartClick }: NavbarProps) {
   const navLinks = [
     { href: "/", label: t("home") },
     { href: "/menu", label: t("menu") },
+    { href: "/gallery", label: lang === "ar" ? "معرض الصور" : "Gallery" },
     { href: "/orders", label: t("myOrders") },
   ];
 

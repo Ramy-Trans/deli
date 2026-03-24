@@ -11,7 +11,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import ProductModal from "@/components/ProductModal";
 
-const FALLBACK_IMG = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=600&q=80&fit=crop";
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1559742811-822873691df8?w=600&q=80&fit=crop";
 
 interface Category { id: number; name: string; }
 interface Product {
@@ -37,7 +37,7 @@ const HERO_SLIDES = [
   {
     title: "Free Delivery\nAll This Week",
     sub: "Order above EGP 300 and get free delivery to your door. Limited time offer.",
-    img: "https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=1800&fit=crop&auto=format&q=80",
+    img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=1800&fit=crop&auto=format&q=80",
     badge: "Limited Offer",
   },
 ];

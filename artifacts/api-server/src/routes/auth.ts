@@ -7,15 +7,82 @@ import crypto from "crypto";
 
 const router = Router();
 
+const otpStore = new Map<string, { otp: string; expires: number }>();
+
 function generateToken(userId: number): string {
   return Buffer.from(
     JSON.stringify({ userId, ts: Date.now(), r: crypto.randomBytes(8).toString("hex") })
   ).toString("base64url");
 }
 
-function hashPassword(password: string): string {
-  return crypto.createHash("sha256").update(password + "seagull_salt").digest("hex");
+function sanitizeUser(user: typeof usersTable.$inferSelect) {
+  const { passwordHash, fcmToken, ...safe } = user;
+  return safe;
 }
+
+router.post("/send-otp", async (req, res) => {
+  try {
+    const schema = z.object({ phone: z.string().min(8) });
+    const { phone } = schema.parse(req.body);
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    otpStore.set(phone, { otp, expires: Date.now() + 5 * 60 * 1000 });
+
+    res.json({ success: true, otp });
+  } catch (err) {
+    req.log.error(err);
+    res.status(400).json({ error: "Invalid phone number" });
+  }
+});
+
+router.post("/verify-otp", async (req, res) => {
+  try {
+    const schema = z.object({
+      phone: z.string().min(8),
+      otp: z.string().length(6),
+      name: z.string().min(2).optional(),
+    });
+    const body = schema.parse(req.body);
+
+    const stored = otpStore.get(body.phone);
+    if (!stored || stored.otp !== body.otp || Date.now() > stored.expires) {
+      return res.status(401).json({ error: "Invalid or expired code. Please try again." });
+    }
+    otpStore.delete(body.phone);
+
+    let existing = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.phone, body.phone))
+      .limit(1);
+
+    let user = existing[0];
+    if (!user) {
+      const referralCode = `SG${body.phone.slice(-6)}`;
+      [user] = await db
+        .insert(usersTable)
+        .values({
+          name: body.name ?? "Guest",
+          phone: body.phone,
+          referralCode,
+          loyaltyPoints: 100,
+        })
+        .returning();
+    } else if (body.name && user.name === "Guest") {
+      [user] = await db
+        .update(usersTable)
+        .set({ name: body.name })
+        .where(eq(usersTable.id, user.id))
+        .returning();
+    }
+
+    const token = generateToken(user.id);
+    res.json({ token, user: sanitizeUser(user) });
+  } catch (err) {
+    req.log.error(err);
+    res.status(400).json({ error: "Verification failed" });
+  }
+});
 
 router.post("/register", async (req, res) => {
   try {
@@ -46,7 +113,6 @@ router.post("/register", async (req, res) => {
         name: body.name,
         phone: body.phone,
         email: body.email,
-        passwordHash: body.password ? hashPassword(body.password) : null,
         referralCode,
         loyaltyPoints: 100,
       })
@@ -62,10 +128,7 @@ router.post("/register", async (req, res) => {
 
 router.post("/login", async (req, res) => {
   try {
-    const schema = z.object({
-      phone: z.string(),
-      password: z.string().optional(),
-    });
+    const schema = z.object({ phone: z.string() });
     const body = schema.parse(req.body);
 
     let users = await db
@@ -95,10 +158,5 @@ router.post("/login", async (req, res) => {
     res.status(400).json({ error: "Login failed" });
   }
 });
-
-function sanitizeUser(user: typeof usersTable.$inferSelect) {
-  const { passwordHash, fcmToken, ...safe } = user;
-  return safe;
-}
 
 export default router;

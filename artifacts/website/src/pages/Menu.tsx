@@ -8,7 +8,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import ProductModal from "@/components/ProductModal";
 
-const FALLBACK_IMG = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=600&q=80&fit=crop";
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1559742811-822873691df8?w=600&q=80&fit=crop";
 
 interface Category { id: number; name: string; }
 interface Product {
