@@ -7,6 +7,7 @@ import RidersPage from "@/pages/Riders";
 import OrderDetailPage from "@/pages/OrderDetail";
 import RiderLoginPage from "@/pages/RiderLogin";
 import RiderDashboard from "@/pages/RiderDashboard";
+import PromoCodesPage from "@/pages/PromoCodes";
 
 const queryClient = new QueryClient();
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -39,6 +40,7 @@ function Router() {
       <Route path="/orders" component={() => <Guard component={OrdersPage} />} />
       <Route path="/orders/:id" component={() => <Guard component={OrderDetailPage} />} />
       <Route path="/riders" component={() => <Guard component={RidersPage} />} />
+      <Route path="/promo-codes" component={() => <Guard component={PromoCodesPage} />} />
     </Switch>
   );
 }

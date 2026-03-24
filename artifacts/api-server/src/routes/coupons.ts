@@ -1,9 +1,40 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { couponsTable } from "@workspace/db/schema";
-import { eq, and, gt, isNull, or } from "drizzle-orm";
+import { eq, and, gt, isNull, or, desc } from "drizzle-orm";
 
 const router = Router();
+
+router.get("/", async (req, res) => {
+  try {
+    const coupons = await db
+      .select()
+      .from(couponsTable)
+      .where(
+        and(
+          eq(couponsTable.isActive, true),
+          or(isNull(couponsTable.expiresAt), gt(couponsTable.expiresAt, new Date()))
+        )
+      )
+      .orderBy(desc(couponsTable.createdAt));
+
+    res.json(
+      coupons.map((c) => ({
+        id: c.id,
+        code: c.code,
+        description: c.description,
+        discountType: c.discountType,
+        discountValue: Number(c.discountValue),
+        minOrderAmount: Number(c.minOrderAmount ?? 0),
+        maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
+        expiresAt: c.expiresAt,
+      }))
+    );
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch coupons" });
+  }
+});
 
 router.get("/:code", async (req, res) => {
   try {

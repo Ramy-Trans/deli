@@ -20,29 +20,25 @@ interface PaymentCard {
   isDefault: boolean;
 }
 
-const DEMO_CARDS: PaymentCard[] = [
-  { id: "1", type: "visa", last4: "4242", expiry: "12/27", holder: "Ahmed Mohamed", isDefault: true },
-];
-
 const CARD_COLORS: Record<string, string[]> = {
   visa: ["#1A6FA8", "#0D4F7C"],
 };
 
 const PAYMENT_METHODS = [
   { id: "cash", icon: "cash", label: "Cash on Delivery", desc: "Pay when your order arrives", color: "#22C55E" },
+  { id: "visa", icon: "credit-card", label: "Visa / Credit Card", desc: "Pay securely with your card", color: "#1A6FA8" },
 ];
 
 function CardItem({ card, colors, onRemove, onSetDefault, t }: {
   card: PaymentCard; colors: any; onRemove: (id: string) => void; onSetDefault: (id: string) => void; t: any;
 }) {
   const gradColors = CARD_COLORS[card.type] as [string, string];
-  const networkIcon = "credit-card";
 
   return (
     <View style={cStyles.wrapper}>
       <LinearGradient colors={gradColors} style={cStyles.card} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
         <View style={cStyles.cardTop}>
-          <MaterialCommunityIcons name={networkIcon as any} size={28} color="rgba(255,255,255,0.9)" />
+          <MaterialCommunityIcons name="credit-card" size={28} color="rgba(255,255,255,0.9)" />
           {card.isDefault && (
             <View style={cStyles.defaultChip}>
               <Text style={cStyles.defaultChipText}>{t.defaultLabel}</Text>
@@ -59,7 +55,7 @@ function CardItem({ card, colors, onRemove, onSetDefault, t }: {
             <Text style={cStyles.cardLabel}>{t.expiryLabel}</Text>
             <Text style={cStyles.cardValue}>{card.expiry}</Text>
           </View>
-          <Text style={cStyles.networkLabel}>{card.type.toUpperCase()}</Text>
+          <Text style={cStyles.networkLabel}>VISA</Text>
         </View>
       </LinearGradient>
       <View style={[cStyles.actions, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -100,7 +96,7 @@ export default function PaymentMethodsScreen() {
   const router = useRouter();
   const { t } = useLanguage();
 
-  const [cards, setCards] = useState<PaymentCard[]>(DEMO_CARDS);
+  const [cards, setCards] = useState<PaymentCard[]>([]);
   const [removeCardId, setRemoveCardId] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [cardNum, setCardNum] = useState("");
@@ -194,7 +190,7 @@ export default function PaymentMethodsScreen() {
           </View>
         )}
 
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>OTHER PAYMENT OPTIONS</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PAYMENT OPTIONS</Text>
         <View style={[styles.methodsList, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           {PAYMENT_METHODS.map((method, i) => (
             <View key={method.id}>
@@ -207,9 +203,18 @@ export default function PaymentMethodsScreen() {
                   <Text style={[styles.methodName, { color: colors.text }]}>{method.label}</Text>
                   <Text style={[styles.methodDesc, { color: colors.textSecondary }]}>{method.desc}</Text>
                 </View>
-                <View style={[styles.availBadge, { backgroundColor: "#22C55E20" }]}>
-                  <Text style={[styles.availText, { color: "#22C55E" }]}>Available</Text>
-                </View>
+                {method.id === "visa" ? (
+                  <TouchableOpacity
+                    onPress={() => setShowAddModal(true)}
+                    style={[styles.availBadge, { backgroundColor: "#1A6FA820" }]}
+                  >
+                    <Text style={[styles.availText, { color: "#1A6FA8" }]}>Add Card</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={[styles.availBadge, { backgroundColor: "#22C55E20" }]}>
+                    <Text style={[styles.availText, { color: "#22C55E" }]}>Available</Text>
+                  </View>
+                )}
               </View>
             </View>
           ))}

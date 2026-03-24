@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, ActivityIndicator, Clipboard,
+  TextInput, ActivityIndicator,
 } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,12 +12,6 @@ import { Colors } from "@/constants/colors";
 import { useLanguage } from "@/context/LanguageContext";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-
-const DEMO_CODES = [
-  { code: "WELCOME20", description: "20% off your first order", type: "percentage", value: 20, minOrder: 100, maxDiscount: 100, expires: "2026-12-31" },
-  { code: "SEAGULL50", description: "EGP 50 off any order", type: "fixed", value: 50, minOrder: 200, expires: "2026-06-30" },
-  { code: "FREEDEL", description: "Free delivery on your order", type: "free_delivery", value: 0, minOrder: 150, expires: "2026-09-30" },
-];
 
 const TYPE_COLORS: Record<string, string> = {
   percentage: "#8B5CF6",
@@ -30,6 +25,17 @@ const TYPE_ICONS: Record<string, string> = {
   free_delivery: "truck-outline",
 };
 
+interface ApiCoupon {
+  id: number;
+  code: string;
+  description: string | null;
+  discountType: "percentage" | "fixed" | "free_delivery";
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscount: number | null;
+  expiresAt: string | null;
+}
+
 export default function PromoCodesScreen() {
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
@@ -39,6 +45,16 @@ export default function PromoCodesScreen() {
   const [checking, setChecking] = useState(false);
   const [appliedCodes, setAppliedCodes] = useState<string[]>([]);
   const [applyError, setApplyError] = useState("");
+  const [availableCoupons, setAvailableCoupons] = useState<ApiCoupon[]>([]);
+  const [loadingCoupons, setLoadingCoupons] = useState(true);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/coupons`)
+      .then((r) => r.json())
+      .then((data) => setAvailableCoupons(Array.isArray(data) ? data : []))
+      .catch(() => setAvailableCoupons([]))
+      .finally(() => setLoadingCoupons(false));
+  }, []);
 
   const handleApply = async () => {
     if (!inputCode.trim()) return;
@@ -61,12 +77,25 @@ export default function PromoCodesScreen() {
     setChecking(false);
   };
 
-  const handleCopy = (code: string) => {
-    try { Clipboard.setString(code); } catch {}
+  const handleCopy = async (code: string) => {
+    try { await Clipboard.setStringAsync(code); } catch {}
   };
 
   const handleRemove = (code: string) => {
     setAppliedCodes((p) => p.filter((c) => c !== code));
+  };
+
+  const getValueLabel = (c: ApiCoupon) => {
+    if (c.discountType === "percentage") return `${c.discountValue}%`;
+    if (c.discountType === "fixed") return `EGP ${c.discountValue}`;
+    return "FREE";
+  };
+
+  const getDescription = (c: ApiCoupon) => {
+    if (c.description) return c.description;
+    if (c.discountType === "percentage") return `${c.discountValue}% off your order`;
+    if (c.discountType === "fixed") return `EGP ${c.discountValue} off your order`;
+    return "Free delivery on your order";
   };
 
   return (
@@ -109,13 +138,13 @@ export default function PromoCodesScreen() {
           <View>
             <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.appliedCodes.toUpperCase()}</Text>
             {appliedCodes.map((code) => {
-              const demo = DEMO_CODES.find((d) => d.code === code);
+              const coupon = availableCoupons.find((c) => c.code === code);
               return (
                 <View key={code} style={[styles.appliedRow, { backgroundColor: "#22C55E20", borderColor: "#22C55E40" }]}>
                   <MaterialCommunityIcons name="check-circle" size={20} color="#22C55E" />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.appliedCode, { color: "#22C55E" }]}>{code}</Text>
-                    {demo && <Text style={[styles.appliedDesc, { color: colors.textSecondary }]}>{demo.description}</Text>}
+                    {coupon && <Text style={[styles.appliedDesc, { color: colors.textSecondary }]}>{getDescription(coupon)}</Text>}
                   </View>
                   <TouchableOpacity onPress={() => handleRemove(code)}>
                     <MaterialCommunityIcons name="close-circle" size={20} color={colors.textSecondary} />
@@ -127,45 +156,50 @@ export default function PromoCodesScreen() {
         )}
 
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t.availableOffers.toUpperCase()}</Text>
-        {DEMO_CODES.map((promo) => {
-          const col = TYPE_COLORS[promo.type];
-          const ico = TYPE_ICONS[promo.type];
-          const isApplied = appliedCodes.includes(promo.code);
-          return (
-            <View key={promo.code} style={[styles.promoCard, { backgroundColor: colors.surface, borderColor: isApplied ? "#22C55E" : colors.border }]}>
-              <View style={[styles.promoLeft, { backgroundColor: col + "20" }]}>
-                <MaterialCommunityIcons name={ico as any} size={26} color={col} />
-                <Text style={[styles.promoValue, { color: col }]}>
-                  {promo.type === "percentage" ? `${promo.value}%` : promo.type === "fixed" ? `EGP ${promo.value}` : "FREE"}
-                </Text>
-              </View>
-              <View style={styles.promoBody}>
-                <Text style={[styles.promoCode, { color: colors.text }]}>{promo.code}</Text>
-                <Text style={[styles.promoDesc, { color: colors.textSecondary }]}>{promo.description}</Text>
-                <Text style={[styles.promoTerms, { color: colors.textSecondary }]}>
-                  Min. EGP {promo.minOrder} · Expires {new Date(promo.expires).toLocaleDateString("en-EG", { month: "short", year: "numeric" })}
-                </Text>
-              </View>
-              <View style={styles.promoActions}>
-                <TouchableOpacity onPress={() => handleCopy(promo.code)} style={styles.copyBtn}>
-                  <MaterialCommunityIcons name="content-copy" size={18} color={colors.textSecondary} />
-                </TouchableOpacity>
-                {isApplied ? (
-                  <View style={[styles.appliedBadge, { backgroundColor: "#22C55E20" }]}>
-                    <Text style={{ color: "#22C55E", fontSize: 10, fontWeight: "700" }}>✓ {t.appliedLabel}</Text>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={[styles.useBtn, { backgroundColor: col + "20", borderColor: col + "40" }]}
-                    onPress={() => { setInputCode(promo.code); }}
-                  >
-                    <Text style={[styles.useText, { color: col }]}>{t.use}</Text>
+        {loadingCoupons ? (
+          <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
+        ) : availableCoupons.length === 0 ? (
+          <Text style={{ color: colors.textSecondary, textAlign: "center", marginTop: 20, fontSize: 14 }}>No offers available right now</Text>
+        ) : (
+          availableCoupons.map((promo) => {
+            const col = TYPE_COLORS[promo.discountType] ?? "#3B82F6";
+            const ico = TYPE_ICONS[promo.discountType] ?? "tag";
+            const isApplied = appliedCodes.includes(promo.code);
+            return (
+              <View key={promo.code} style={[styles.promoCard, { backgroundColor: colors.surface, borderColor: isApplied ? "#22C55E" : colors.border }]}>
+                <View style={[styles.promoLeft, { backgroundColor: col + "20" }]}>
+                  <MaterialCommunityIcons name={ico as any} size={26} color={col} />
+                  <Text style={[styles.promoValue, { color: col }]}>{getValueLabel(promo)}</Text>
+                </View>
+                <View style={styles.promoBody}>
+                  <Text style={[styles.promoCode, { color: colors.text }]}>{promo.code}</Text>
+                  <Text style={[styles.promoDesc, { color: colors.textSecondary }]}>{getDescription(promo)}</Text>
+                  <Text style={[styles.promoTerms, { color: colors.textSecondary }]}>
+                    {promo.minOrderAmount > 0 ? `Min. EGP ${promo.minOrderAmount}` : "No minimum"}
+                    {promo.expiresAt ? ` · Expires ${new Date(promo.expiresAt).toLocaleDateString("en-EG", { month: "short", year: "numeric" })}` : ""}
+                  </Text>
+                </View>
+                <View style={styles.promoActions}>
+                  <TouchableOpacity onPress={() => handleCopy(promo.code)} style={styles.copyBtn}>
+                    <MaterialCommunityIcons name="content-copy" size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
-                )}
+                  {isApplied ? (
+                    <View style={[styles.appliedBadge, { backgroundColor: "#22C55E20" }]}>
+                      <Text style={{ color: "#22C55E", fontSize: 10, fontWeight: "700" }}>✓ {t.appliedLabel}</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.useBtn, { backgroundColor: col + "20", borderColor: col + "40" }]}
+                      onPress={() => setInputCode(promo.code)}
+                    >
+                      <Text style={[styles.useText, { color: col }]}>{t.use}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-            </View>
-          );
-        })}
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
@@ -186,7 +220,7 @@ const styles = StyleSheet.create({
   appliedRow: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 8 },
   appliedCode: { fontSize: 14, fontWeight: "700" },
   appliedDesc: { fontSize: 12, marginTop: 2 },
-  promoCard: { flexDirection: "row", gap: 12, borderRadius: 16, borderWidth: 1.5, padding: 14, alignItems: "center" },
+  promoCard: { flexDirection: "row", gap: 12, borderRadius: 16, borderWidth: 1.5, padding: 14, alignItems: "center", marginBottom: 8 },
   promoLeft: { width: 72, borderRadius: 14, padding: 10, alignItems: "center", justifyContent: "center" },
   promoValue: { fontSize: 15, fontWeight: "800", marginTop: 4 },
   promoBody: { flex: 1 },

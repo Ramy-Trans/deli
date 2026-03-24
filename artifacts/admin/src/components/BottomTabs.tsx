@@ -1,10 +1,11 @@
 import { useLocation } from "wouter";
-import { LayoutDashboard, ClipboardList, Bike } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Bike, Tag } from "lucide-react";
 
 const TABS = [
   { path: "/", icon: LayoutDashboard, label: "Dashboard" },
   { path: "/orders", icon: ClipboardList, label: "Orders" },
   { path: "/riders", icon: Bike, label: "Riders" },
+  { path: "/promo-codes", icon: Tag, label: "Promos" },
 ];
 
 export default function BottomTabs() {

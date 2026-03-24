@@ -8,6 +8,7 @@ import {
   branchesTable,
   orderStatusHistoryTable,
   orderMessagesTable,
+  couponsTable,
 } from "@workspace/db/schema";
 import { eq, desc, count, sum, gte, and, inArray } from "drizzle-orm";
 import crypto from "crypto";
@@ -414,6 +415,87 @@ router.delete("/riders/:id", requireAdmin, async (req, res) => {
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to delete rider" });
+  }
+});
+
+// ─── Coupon Management ─────────────────────────────────────────────────────────
+
+router.get("/coupons", requireAdmin, async (req, res) => {
+  try {
+    const coupons = await db
+      .select()
+      .from(couponsTable)
+      .orderBy(desc(couponsTable.createdAt));
+    res.json(coupons);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to fetch coupons" });
+  }
+});
+
+router.post("/coupons", requireAdmin, async (req, res) => {
+  try {
+    const { code, description, discountType, discountValue, minOrderAmount, maxDiscount, usageLimit, expiresAt } = req.body;
+    if (!code || !discountType || discountValue === undefined) {
+      return res.status(400).json({ error: "code, discountType and discountValue are required" });
+    }
+    const [coupon] = await db
+      .insert(couponsTable)
+      .values({
+        code: String(code).toUpperCase().trim(),
+        description: description || null,
+        discountType,
+        discountValue: String(discountValue),
+        minOrderAmount: minOrderAmount ? String(minOrderAmount) : null,
+        maxDiscount: maxDiscount ? String(maxDiscount) : null,
+        usageLimit: usageLimit ? Number(usageLimit) : null,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+        isActive: true,
+      })
+      .returning();
+    res.status(201).json(coupon);
+  } catch (err: any) {
+    req.log.error(err);
+    if (err?.code === "23505") return res.status(409).json({ error: "Coupon code already exists" });
+    res.status(500).json({ error: "Failed to create coupon" });
+  }
+});
+
+router.patch("/coupons/:id", requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const { isActive, description, discountValue, minOrderAmount, maxDiscount, usageLimit, expiresAt } = req.body;
+    const updates: Record<string, any> = {};
+    if (isActive !== undefined) updates.isActive = Boolean(isActive);
+    if (description !== undefined) updates.description = description;
+    if (discountValue !== undefined) updates.discountValue = String(discountValue);
+    if (minOrderAmount !== undefined) updates.minOrderAmount = minOrderAmount ? String(minOrderAmount) : null;
+    if (maxDiscount !== undefined) updates.maxDiscount = maxDiscount ? String(maxDiscount) : null;
+    if (usageLimit !== undefined) updates.usageLimit = usageLimit ? Number(usageLimit) : null;
+    if (expiresAt !== undefined) updates.expiresAt = expiresAt ? new Date(expiresAt) : null;
+
+    const [updated] = await db
+      .update(couponsTable)
+      .set(updates)
+      .where(eq(couponsTable.id, id))
+      .returning();
+
+    if (!updated) return res.status(404).json({ error: "Coupon not found" });
+    res.json(updated);
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to update coupon" });
+  }
+});
+
+router.delete("/coupons/:id", requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await db.delete(couponsTable).where(eq(couponsTable.id, id));
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to delete coupon" });
   }
 });
 

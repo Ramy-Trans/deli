@@ -31,8 +31,8 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
   - Saved Addresses (CRUD)
   - Favorites (shows saved dishes with add-to-cart)
   - Order History (links to orders tab)
-  - Payment Methods (Visa/Meeza demo cards + other methods)
-  - Promo Codes (WELCOME20, SEAGULL50, FREEDEL)
+  - Payment Methods (Cash on Delivery + Visa — no demo/hard-coded cards)
+  - Promo Codes (fetched live from API `/api/coupons`, with clipboard copy support via expo-clipboard@8.0.8)
   - Language (English, Arabic, French, German — all fully functional with translations)
   - Notifications (push/email toggles)
   - Help Center (FAQ accordion by category)
@@ -52,6 +52,15 @@ A semi-production-ready premium restaurant ordering mobile app (Expo/React Nativ
 - Orders page: view all orders with status filters, update status step-by-step, assign riders
 - Riders page: create rider accounts (name, phone, vehicle, portal password), set/reset portal password, delete riders, change status
 - All icons are Lucide React — no emoji anywhere in the admin UI
+- Promos tab: full coupon CRUD (create, toggle active, delete) at `/admin/promo-codes` — uses `GET/POST/PATCH/DELETE /api/admin/coupons`
+
+### Website (`/website/`)
+- React/Vite app at `/website/`
+- Dark navy/gold brand theme (matches mobile app)
+- Pages: Home (hero slideshow, categories, featured products), Menu (search + category filter), My Orders, Order Detail (live status), Checkout (branch select, address, payment)
+- Product `price` field (not `basePrice`) — fetched from `GET /api/products`
+- Cart via `CartContext`, Auth via `AuthContext` (user_token / user_data in localStorage)
+- `discountedPrice` field shown as strikethrough when available
 
 ### Rider Portal (`/rider`)
 - Separate login page at `/admin/rider` accessible to delivery agents
