@@ -8,6 +8,9 @@ import {
   ActivityIndicator,
   Platform,
   SafeAreaView,
+  TextInput,
+  FlatList,
+  Keyboard,
 } from "react-native";
 import { WebView } from "react-native-webview";
 import * as Location from "expo-location";
@@ -21,6 +24,12 @@ interface LocationPickerModalProps {
   onAssign: (address: string, lat: number, lng: number) => void;
   initialLat?: number | null;
   initialLng?: number | null;
+}
+
+interface SearchResult {
+  display_name: string;
+  lat: string;
+  lon: string;
 }
 
 function generatePickerHtml(opts: {
@@ -158,6 +167,19 @@ async function reverseGeocode(lat: number, lng: number): Promise<string> {
   }
 }
 
+async function searchAddress(query: string): Promise<SearchResult[]> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&countrycodes=eg&addressdetails=1`,
+      { headers: { "Accept-Language": "en" } }
+    );
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
 export default function LocationPickerModal({
   visible,
   onClose,
@@ -179,7 +201,13 @@ export default function LocationPickerModal({
   const [geocoding, setGeocoding]     = useState(false);
   const [mapReady, setMapReady]       = useState(false);
 
-  const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [searchQuery, setSearchQuery]     = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [searching, setSearching]         = useState(false);
+  const [showResults, setShowResults]     = useState(false);
+
+  const geocodeTimer  = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateAddress = useCallback(async (lat: number, lng: number) => {
     setGeocoding(true);
@@ -191,6 +219,9 @@ export default function LocationPickerModal({
   useEffect(() => {
     if (!visible) return;
     setMapReady(false);
+    setSearchQuery("");
+    setSearchResults([]);
+    setShowResults(false);
 
     if (initialLat && initialLng) {
       setCenterLat(initialLat);
@@ -203,7 +234,6 @@ export default function LocationPickerModal({
     }
   }, [visible]);
 
-  // Listen for iframe postMessage on web (inline to avoid hook order issues)
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const handler = (e: any) => {
@@ -305,6 +335,39 @@ export default function LocationPickerModal({
     } catch {}
   }, []);
 
+  const handleSearchChange = (text: string) => {
+    setSearchQuery(text);
+    setShowResults(false);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (text.trim().length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    searchTimer.current = setTimeout(async () => {
+      setSearching(true);
+      const results = await searchAddress(text);
+      setSearchResults(results);
+      setShowResults(results.length > 0);
+      setSearching(false);
+    }, 500);
+  };
+
+  const handleSelectResult = (result: SearchResult) => {
+    const lat = parseFloat(result.lat);
+    const lng = parseFloat(result.lon);
+    const label = result.display_name.split(",").slice(0, 3).join(",").trim();
+    setCenterLat(lat);
+    setCenterLng(lng);
+    setPinLat(lat);
+    setPinLng(lng);
+    setAddress(label);
+    sendCenterToMap(lat, lng);
+    setSearchQuery("");
+    setSearchResults([]);
+    setShowResults(false);
+    Keyboard.dismiss();
+  };
+
   const pickerHtml = generatePickerHtml({
     isDark,
     centerLat,
@@ -357,6 +420,7 @@ export default function LocationPickerModal({
       onRequestClose={onClose}
     >
       <SafeAreaView style={[styles.container, { backgroundColor: isDark ? "#0D1B2A" : "#F0F7FF" }]}>
+        {/* Header */}
         <View style={[styles.header, { backgroundColor: isDark ? "#0D1B2A" : "#F0F7FF", borderBottomColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
           <Pressable onPress={onClose} style={styles.backBtn} hitSlop={8}>
             <Ionicons name="arrow-back" size={22} color={colors.text} />
@@ -369,6 +433,55 @@ export default function LocationPickerModal({
               <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colors.oceanBlue} />
             )}
           </Pressable>
+        </View>
+
+        {/* Search Bar */}
+        <View style={[styles.searchWrapper, { backgroundColor: isDark ? "#0D1B2A" : "#F0F7FF", borderBottomColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
+          <View style={[styles.searchBar, { backgroundColor: isDark ? "#112233" : "#fff", borderColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
+            <Ionicons name="search" size={17} color={colors.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Search for a place or address..."
+              placeholderTextColor={colors.textMuted}
+              value={searchQuery}
+              onChangeText={handleSearchChange}
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {searching && <ActivityIndicator size="small" color={colors.oceanBlue} />}
+            {searchQuery.length > 0 && !searching && (
+              <Pressable onPress={() => { setSearchQuery(""); setSearchResults([]); setShowResults(false); }} hitSlop={8}>
+                <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+              </Pressable>
+            )}
+          </View>
+
+          {/* Search Results Dropdown */}
+          {showResults && (
+            <View style={[styles.resultsDropdown, { backgroundColor: isDark ? "#112233" : "#fff", borderColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
+              <FlatList
+                data={searchResults}
+                keyExtractor={(_, i) => String(i)}
+                keyboardShouldPersistTaps="handled"
+                scrollEnabled={searchResults.length > 4}
+                style={{ maxHeight: 200 }}
+                renderItem={({ item, index }) => (
+                  <Pressable
+                    onPress={() => handleSelectResult(item)}
+                    style={[
+                      styles.resultItem,
+                      index < searchResults.length - 1 && { borderBottomWidth: 1, borderBottomColor: isDark ? "#1E3A5F" : "#E8F2FA" },
+                    ]}
+                  >
+                    <Ionicons name="location-outline" size={16} color={colors.aqua} style={{ marginTop: 2 }} />
+                    <Text style={[styles.resultText, { color: colors.text }]} numberOfLines={2}>
+                      {item.display_name}
+                    </Text>
+                  </Pressable>
+                )}
+              />
+            </View>
+          )}
         </View>
 
         {mapSection}
@@ -388,7 +501,7 @@ export default function LocationPickerModal({
           </View>
 
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
-            Tap or drag the pin on the map to set your exact location
+            Search above, or tap / drag the pin on the map
           </Text>
 
           <Pressable
@@ -405,19 +518,27 @@ export default function LocationPickerModal({
 }
 
 const styles = StyleSheet.create({
-  container:   { flex: 1 },
-  header:      { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, gap: 12 },
-  backBtn:     { padding: 4 },
-  headerTitle: { flex: 1, fontSize: 17, fontWeight: "700", textAlign: "center" },
-  gpsBtn:      { padding: 4, width: 32, alignItems: "center" },
-  mapContainer:{ flex: 1 },
-  webview:     { flex: 1, backgroundColor: "transparent" },
-  bottomSheet: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopWidth: 1, gap: 10 },
-  handleBar:   { width: 40, height: 4, borderRadius: 2, backgroundColor: "#ccc", alignSelf: "center", marginBottom: 4 },
-  bottomLabel: { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
-  addressRow:  { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
-  addressText: { flex: 1, fontSize: 14, fontWeight: "500", lineHeight: 20 },
-  hint:        { fontSize: 12, textAlign: "center" },
-  assignBtn:   { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 16, marginTop: 4 },
-  assignBtnText:{ color: "#fff", fontSize: 16, fontWeight: "700" },
+  container:        { flex: 1 },
+  header:           { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, gap: 12 },
+  backBtn:          { padding: 4 },
+  headerTitle:      { flex: 1, fontSize: 17, fontWeight: "700", textAlign: "center" },
+  gpsBtn:           { padding: 4, width: 32, alignItems: "center" },
+
+  searchWrapper:    { paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, zIndex: 100 },
+  searchBar:        { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1 },
+  searchInput:      { flex: 1, fontSize: 14, paddingVertical: 0 },
+  resultsDropdown:  { position: "absolute", left: 14, right: 14, top: 54, borderRadius: 12, borderWidth: 1, overflow: "hidden", zIndex: 200, elevation: 8, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8 },
+  resultItem:       { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 14, paddingVertical: 12 },
+  resultText:       { flex: 1, fontSize: 13, lineHeight: 18 },
+
+  mapContainer:     { flex: 1 },
+  webview:          { flex: 1, backgroundColor: "transparent" },
+  bottomSheet:      { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, borderTopWidth: 1, gap: 10 },
+  handleBar:        { width: 40, height: 4, borderRadius: 2, backgroundColor: "#ccc", alignSelf: "center", marginBottom: 4 },
+  bottomLabel:      { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5 },
+  addressRow:       { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
+  addressText:      { flex: 1, fontSize: 14, fontWeight: "500", lineHeight: 20 },
+  hint:             { fontSize: 12, textAlign: "center" },
+  assignBtn:        { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 16, marginTop: 4 },
+  assignBtnText:    { color: "#fff", fontSize: 16, fontWeight: "700" },
 });

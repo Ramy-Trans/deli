@@ -46,7 +46,7 @@ export default function FavoritesScreen() {
     addItem({
       productId: product.id,
       productName: product.name,
-      productImage: product.imageUrl,
+      productImage: undefined,
       price: parseFloat(product.discountedPrice ?? product.price),
       quantity: 1,
       addOns: [],

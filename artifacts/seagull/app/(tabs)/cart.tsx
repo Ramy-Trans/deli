@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Pressable,
   FlatList,
-  Image,
   Platform,
   ScrollView,
 } from "react-native";
@@ -110,13 +109,12 @@ export default function CartScreen() {
               exiting={FadeOutRight}
               style={[styles.cartItem, { backgroundColor: colors.surface }]}
             >
-              {item.productImage ? (
-                <Image source={{ uri: item.productImage }} style={styles.itemImage} resizeMode="cover" />
-              ) : (
-                <View style={[styles.itemImage, { backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" }]}>
-                  <MaterialCommunityIcons name="fish" size={28} color={colors.textMuted} />
-                </View>
-              )}
+              <LinearGradient
+                colors={[colors.navyDeep, colors.oceanBlue]}
+                style={[styles.itemImage, { alignItems: "center", justifyContent: "center" }]}
+              >
+                <MaterialCommunityIcons name="fish" size={26} color="rgba(255,255,255,0.5)" />
+              </LinearGradient>
 
               <View style={styles.itemInfo}>
                 <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={2}>
