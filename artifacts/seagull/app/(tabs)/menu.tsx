@@ -10,7 +10,6 @@ import {
   Platform,
   Dimensions,
 } from "react-native";
-import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -52,7 +51,7 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
     addItem({
       productId: product.id,
       productName: product.name,
-      productImage: product.imageUrl,
+      productImage: undefined,
       price: parseFloat(product.discountedPrice ?? product.price) || 0,
       quantity: 1,
       addOns: [],
@@ -68,13 +67,12 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
         onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
         style={[styles.productRow, { backgroundColor: colors.surface }]}
       >
-        <Image
-          source={{ uri: product.imageUrl ?? "" }}
-          style={styles.rowImage}
-          contentFit="cover"
-          transition={300}
-          placeholder={{ color: colors.surfaceSecondary ?? "#1a2a3a" }}
-        />
+        <LinearGradient
+          colors={["#0A2040", "#1A6FA8"]}
+          style={[styles.rowImage, { alignItems: "center", justifyContent: "center" }]}
+        >
+          <MaterialCommunityIcons name="fish" size={28} color="rgba(255,255,255,0.2)" />
+        </LinearGradient>
         <View style={styles.rowInfo}>
           <Text style={[styles.rowName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]} numberOfLines={2}>
             {getLocalizedName(product, lang)}

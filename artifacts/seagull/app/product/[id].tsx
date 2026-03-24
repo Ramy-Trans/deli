@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
-  Image,
   Dimensions,
   Platform,
 } from "react-native";
@@ -110,7 +109,7 @@ export default function ProductDetailScreen() {
     addItem({
       productId: product.id,
       productName: product.name,
-      productImage: product.imageUrl ?? undefined,
+      productImage: undefined,
       price: basePrice + variantDiff,
       quantity,
       variantName: selectedVariantObj?.name,
@@ -137,22 +136,14 @@ export default function ProductDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
       >
-        {/* Product Image */}
+        {/* Product Header */}
         <View style={styles.imageContainer}>
-          {product.imageUrl ? (
-            <Image
-              source={{ uri: product.imageUrl }}
-              style={styles.productImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <LinearGradient
-              colors={[colors.headerBackground, colors.primary] as any}
-              style={styles.productImage}
-            >
-              <MaterialCommunityIcons name="fish" size={100} color="rgba(255,255,255,0.3)" />
-            </LinearGradient>
-          )}
+          <LinearGradient
+            colors={[colors.headerBackground, colors.primary] as any}
+            style={styles.productImage}
+          >
+            <MaterialCommunityIcons name="fish" size={100} color="rgba(255,255,255,0.3)" />
+          </LinearGradient>
           <LinearGradient
             colors={["transparent", "rgba(0,0,0,0.6)"]}
             style={styles.imageOverlay}

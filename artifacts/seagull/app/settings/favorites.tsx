@@ -6,7 +6,6 @@ import {
 import { Stack, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image } from "expo-image";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 import { useFavorites } from "@/context/FavoritesContext";
@@ -105,12 +104,12 @@ export default function FavoritesScreen() {
               onPress={() => router.push(`/product/${item.id}`)}
               activeOpacity={0.85}
             >
-              <Image
-                source={{ uri: item.imageUrl }}
-                style={styles.cardImage}
-                contentFit="cover"
-                transition={300}
-              />
+              <LinearGradient
+                colors={["#0A2040", "#1A6FA8"]}
+                style={[styles.cardImage, { alignItems: "center", justifyContent: "center" }]}
+              >
+                <MaterialCommunityIcons name="fish" size={32} color="rgba(255,255,255,0.2)" />
+              </LinearGradient>
               <View style={styles.cardBody}>
                 <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{getLocalizedName(item, lang)}</Text>
                 <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>{getLocalizedDesc(item, lang)}</Text>

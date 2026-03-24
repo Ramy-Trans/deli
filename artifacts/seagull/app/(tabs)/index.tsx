@@ -141,7 +141,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
     addItem({
       productId: product.id,
       productName: product.name,
-      productImage: product.imageUrl,
+      productImage: undefined,
       price: parseFloat(product.discountedPrice ?? product.price) || 0,
       quantity: 1,
       addOns: [],
@@ -163,13 +163,12 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
         style={[styles.productCard, { backgroundColor: colors.surface }]}
       >
         <View style={styles.productImageContainer}>
-          <Image
-            source={{ uri: product.imageUrl ?? "" }}
-            style={styles.productImage}
-            contentFit="cover"
-            transition={300}
-            placeholder={{ color: colors.surfaceSecondary ?? "#1a2a3a" }}
-          />
+          <LinearGradient
+            colors={["#0A2040", "#1A6FA8"]}
+            style={[styles.productImage, { alignItems: "center", justifyContent: "center" }]}
+          >
+            <MaterialCommunityIcons name="fish" size={38} color="rgba(255,255,255,0.18)" />
+          </LinearGradient>
           {product.isBestSeller && (
             <View style={[styles.productBadge, { backgroundColor: colors.gold }]}>
               <Text style={styles.productBadgeText}>{t.bestSellers}</Text>

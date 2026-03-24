@@ -99,6 +99,8 @@ function generatePickerHtml(opts: {
     var msg = JSON.stringify({ type: 'coords', lat: lat, lng: lng });
     if (window.ReactNativeWebView) {
       window.ReactNativeWebView.postMessage(msg);
+    } else {
+      try { window.parent.postMessage(msg, '*'); } catch(e) {}
     }
   }
 
@@ -166,6 +168,7 @@ export default function LocationPickerModal({
   const { isDark } = useTheme();
   const colors = Colors[isDark ? "dark" : "light"];
   const webViewRef = useRef<WebView>(null);
+  const iframeRef = useRef<any>(null);
 
   const [centerLat, setCenterLat] = useState<number>(30.0444);
   const [centerLng, setCenterLng] = useState<number>(31.2357);
@@ -200,8 +203,67 @@ export default function LocationPickerModal({
     }
   }, [visible]);
 
+  // Listen for iframe postMessage on web (inline to avoid hook order issues)
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const handler = (e: any) => {
+      if (!e.data || typeof e.data !== "string") return;
+      try {
+        const data = JSON.parse(e.data);
+        if (data.type === "coords") {
+          const { lat, lng } = data;
+          setPinLat(lat);
+          setPinLng(lng);
+          if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+          geocodeTimer.current = setTimeout(() => updateAddress(lat, lng), 600);
+        }
+      } catch {}
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [updateAddress]);
+
+  const sendCenterToMap = (lat: number, lng: number) => {
+    const msg = JSON.stringify({ type: "setCenter", lat, lng });
+    if (Platform.OS === "web") {
+      (iframeRef.current as any)?.contentWindow?.postMessage(msg, "*");
+    } else if (webViewRef.current) {
+      const js = `
+        window.dispatchEvent(new MessageEvent('message', { data: '${msg}' }));
+        document.dispatchEvent(new MessageEvent('message', { data: '${msg}' }));
+        true;
+      `;
+      webViewRef.current.injectJavaScript(js);
+    }
+  };
+
   const detectGPS = async () => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") {
+      if (!("geolocation" in navigator)) {
+        setAddress("Geolocation not supported");
+        return;
+      }
+      setGpsLoading(true);
+      setAddress("Detecting location...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          setCenterLat(latitude);
+          setCenterLng(longitude);
+          setPinLat(latitude);
+          setPinLng(longitude);
+          updateAddress(latitude, longitude);
+          sendCenterToMap(latitude, longitude);
+          setGpsLoading(false);
+        },
+        () => {
+          setAddress("Could not detect location");
+          setGpsLoading(false);
+        },
+        { timeout: 8000 }
+      );
+      return;
+    }
     try {
       setGpsLoading(true);
       setAddress("Detecting location...");
@@ -219,15 +281,7 @@ export default function LocationPickerModal({
       setPinLat(latitude);
       setPinLng(longitude);
       updateAddress(latitude, longitude);
-
-      if (webViewRef.current) {
-        const js = `
-          window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'setCenter', lat: ${latitude}, lng: ${longitude} }) }));
-          document.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type: 'setCenter', lat: ${latitude}, lng: ${longitude} }) }));
-          true;
-        `;
-        webViewRef.current.injectJavaScript(js);
-      }
+      sendCenterToMap(latitude, longitude);
     } catch {
       setAddress("Could not detect location");
     } finally {
@@ -265,9 +319,35 @@ export default function LocationPickerModal({
     onClose();
   };
 
-  if (Platform.OS === "web") {
-    return null;
-  }
+  const mapSection = Platform.OS === "web" ? (
+    <View style={styles.mapContainer}>
+      {/* @ts-ignore */}
+      <iframe
+        ref={iframeRef}
+        srcDoc={pickerHtml}
+        style={{ width: "100%", height: "100%", border: "none", flex: 1 }}
+        title="Location Picker"
+        onLoad={() => setMapReady(true)}
+      />
+    </View>
+  ) : (
+    <View style={styles.mapContainer}>
+      <WebView
+        ref={webViewRef}
+        source={{ html: pickerHtml, baseUrl: "https://localhost/" }}
+        style={styles.webview}
+        originWhitelist={["*"]}
+        javaScriptEnabled
+        domStorageEnabled
+        mixedContentMode="always"
+        allowUniversalAccessFromFileURLs
+        allowFileAccessFromFileURLs
+        onMessage={onMessage}
+        onLoad={() => setMapReady(true)}
+        onError={() => {}}
+      />
+    </View>
+  );
 
   return (
     <Modal
@@ -291,22 +371,7 @@ export default function LocationPickerModal({
           </Pressable>
         </View>
 
-        <View style={styles.mapContainer}>
-          <WebView
-            ref={webViewRef}
-            source={{ html: pickerHtml, baseUrl: "https://localhost/" }}
-            style={styles.webview}
-            originWhitelist={["*"]}
-            javaScriptEnabled
-            domStorageEnabled
-            mixedContentMode="always"
-            allowUniversalAccessFromFileURLs
-            allowFileAccessFromFileURLs
-            onMessage={onMessage}
-            onLoad={() => setMapReady(true)}
-            onError={() => {}}
-          />
-        </View>
+        {mapSection}
 
         <View style={[styles.bottomSheet, { backgroundColor: isDark ? "#0D1B2A" : "#fff", borderTopColor: isDark ? "#1E3A5F" : "#D0E7F9" }]}>
           <View style={styles.handleBar} />
