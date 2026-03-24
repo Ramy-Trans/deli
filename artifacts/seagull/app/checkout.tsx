@@ -30,13 +30,8 @@ const SERVICE_FEE = 10;
 const TAX_RATE = 0.14;
 
 const PAYMENT_METHODS = [
-  { key: "cash", label: "Cash on Delivery", icon: "cash", color: "#27AE60" },
-  { key: "visa", label: "Visa", icon: "card", color: "#1A6FA8" },
-  { key: "mastercard", label: "Mastercard", icon: "card", color: "#E8604C" },
-  { key: "meeza", label: "Meeza Card", icon: "card-outline", color: "#C0392B" },
-  { key: "fawry", label: "Fawry", icon: "storefront", color: "#F39C12" },
-  { key: "vodafone_cash", label: "Vodafone Cash", icon: "phone-portrait", color: "#E74C3C" },
-  { key: "instapay", label: "InstaPay", icon: "flash", color: "#1A6FA8" },
+  { key: "cash", label: "Cash on Delivery", note: null, icon: "cash", color: "#27AE60" },
+  { key: "visa", label: "Visa", note: "Payment device will be with the delivery agent", icon: "card", color: "#1A6FA8" },
 ];
 
 export default function CheckoutScreen() {
@@ -467,9 +462,16 @@ export default function CheckoutScreen() {
                   <View style={[styles.paymentIcon, { backgroundColor: `${pm.color}18` }]}>
                     <Ionicons name={pm.icon as any} size={20} color={pm.color} />
                   </View>
-                  <Text style={[styles.paymentLabel, { color: colors.text }]}>
-                    {pm.label}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.paymentLabel, { color: colors.text }]}>
+                      {pm.label}
+                    </Text>
+                    {pm.note && (
+                      <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                        {pm.note}
+                      </Text>
+                    )}
+                  </View>
                   <View
                     style={[
                       styles.radio,
@@ -713,7 +715,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  paymentLabel: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium" },
+  paymentLabel: { fontSize: 15, fontFamily: "Inter_500Medium" },
   radio: {
     width: 22,
     height: 22,

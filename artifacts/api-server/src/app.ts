@@ -36,6 +36,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
 const publicDir = path.resolve(__dirname, "../public");
+app.use("/api", express.static(publicDir));
 app.use(express.static(publicDir));
 
 app.get("/rider", (_req, res) => {

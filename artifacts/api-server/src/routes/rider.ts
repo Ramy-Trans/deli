@@ -431,7 +431,7 @@ router.post("/update-location-by-phone", async (req, res) => {
       .limit(1);
 
     if (activeOrder) {
-      emitRiderLocation(activeOrder.id, { lat, lng, riderId: rider.id });
+      emitRiderLocation(activeOrder.id, { latitude: Number(lat), longitude: Number(lng), riderId: rider.id });
     }
 
     res.json({ success: true, riderId: rider.id, riderName: user.name, orderId: activeOrder?.id ?? null });

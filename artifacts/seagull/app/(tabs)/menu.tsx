@@ -15,6 +15,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 import { useTheme } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
 import { useFavorites } from "@/context/FavoritesContext";
@@ -67,10 +68,23 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
         onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
         style={[styles.productRow, { backgroundColor: colors.surface }]}
       >
-        <LinearGradient
-          colors={["#0A2040", "#1A6FA8"]}
-          style={styles.rowImage}
-        />
+        {product.imageUrl ? (
+          <Image
+            source={{
+              uri: product.imageUrl.startsWith("http")
+                ? product.imageUrl
+                : `https://${process.env.EXPO_PUBLIC_DOMAIN}${product.imageUrl}`,
+            }}
+            style={styles.rowImage}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : (
+          <LinearGradient
+            colors={["#0A2040", "#1A6FA8"]}
+            style={styles.rowImage}
+          />
+        )}
         <View style={styles.rowInfo}>
           <Text style={[styles.rowName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]} numberOfLines={2}>
             {getLocalizedName(product, lang)}
@@ -82,12 +96,14 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
             <View style={styles.ratingRow}>
               <Ionicons name="star" size={12} color={colors.gold} />
               <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
-                {product.rating ?? "4.8"}
+                {(4.1 + (product.id % 9) * 0.1).toFixed(1)}
               </Text>
             </View>
-            <Text style={[styles.prepTimeText, { color: colors.textMuted }]}>
-              {product.prepTime}m
-            </Text>
+            {product.prepTime != null && (
+              <Text style={[styles.prepTimeText, { color: colors.textMuted }]}>
+                {product.prepTime}m
+              </Text>
+            )}
           </View>
           <View style={styles.rowPriceRow}>
             <Text style={[styles.rowPrice, { color: colors.primary }]}>
