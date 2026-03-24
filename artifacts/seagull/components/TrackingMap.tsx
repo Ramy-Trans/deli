@@ -60,45 +60,86 @@ function generateLeafletHtml(opts: {
   } = opts;
 
   const tileUrl = isDark
-    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+    ? "https://{s}.basemaps.cartocdn.com/dark_matter_retina/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager_retina/{z}/{x}/{y}{r}.png";
 
-  const bgColor = isDark ? "#0D1B2A" : "#EAF4FF";
+  const bgColor = isDark ? "#0D1B2A" : "#f0f4f8";
   const routeJson = JSON.stringify(routeCoords);
   const driverLatStr = driverLat !== null ? String(driverLat) : "null";
   const driverLngStr = driverLng !== null ? String(driverLng) : "null";
   const deliveryLatStr = deliveryLat !== null ? String(deliveryLat) : "null";
   const deliveryLngStr = deliveryLng !== null ? String(deliveryLng) : "null";
 
+  const restSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='52' viewBox='0 0 44 52'>
+    <filter id='s'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-color='rgba(0,0,0,0.4)'/></filter>
+    <g filter='url(#s)'>
+      <circle cx='22' cy='20' r='18' fill='${ocean}'/>
+      <path d='M22 38 L16 28 Q4 28 4 20 Q4 4 22 4 Q40 4 40 20 Q40 28 28 28 Z' fill='${ocean}'/>
+    </g>
+    <text x='22' y='26' font-size='16' text-anchor='middle' fill='white'>🍴</text>
+  </svg>`;
+
+  const custSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='52' viewBox='0 0 44 52'>
+    <filter id='s'><feDropShadow dx='0' dy='2' stdDeviation='3' flood-color='rgba(0,0,0,0.4)'/></filter>
+    <g filter='url(#s)'>
+      <circle cx='22' cy='20' r='18' fill='${aqua}'/>
+      <path d='M22 38 L16 28 Q4 28 4 20 Q4 4 22 4 Q40 4 40 20 Q40 28 28 28 Z' fill='${aqua}'/>
+    </g>
+    <text x='22' y='26' font-size='16' text-anchor='middle' fill='white'>🏠</text>
+  </svg>`;
+
+  const riderSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'>
+    <filter id='s'><feDropShadow dx='0' dy='2' stdDeviation='4' flood-color='rgba(0,0,0,0.5)'/></filter>
+    <g filter='url(#s)'>
+      <circle cx='24' cy='24' r='20' fill='${gold}' stroke='white' stroke-width='3'/>
+    </g>
+    <text x='24' y='31' font-size='20' text-anchor='middle' fill='white'>🏍</text>
+  </svg>`;
+
+  const encRest  = encodeURIComponent(restSvg);
+  const encCust  = encodeURIComponent(custSvg);
+  const encRider = encodeURIComponent(riderSvg);
+
   return `<!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body, html { width: 100%; height: 100%; background: ${bgColor}; }
+  body, html { width: 100%; height: 100%; background: ${bgColor}; font-family: -apple-system, sans-serif; }
   #map { width: 100%; height: 100%; }
-  .custom-icon { display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
-  .rest-icon { background: ${ocean}; width: 36px; height: 36px; border-radius: 18px; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:36px; text-align:center; }
-  .cust-icon { background: ${aqua}; width: 36px; height: 36px; border-radius: 18px; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:36px; text-align:center; }
-  .rider-icon { background: ${gold}; width: 40px; height: 40px; border-radius: 20px; display:flex; align-items:center; justify-content:center; font-size:20px; line-height:40px; text-align:center; animation: pulse 1.5s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 ${gold}80; }
-    70% { box-shadow: 0 0 0 12px transparent; }
-    100% { box-shadow: 0 0 0 0 transparent; }
+  .leaflet-control-attribution { display: none !important; }
+  .leaflet-control-zoom { border: none !important; box-shadow: 0 2px 12px rgba(0,0,0,0.3) !important; border-radius: 10px !important; overflow: hidden; margin: 10px !important; }
+  .leaflet-control-zoom a { background: ${isDark ? "#1a2e45" : "#fff"} !important; color: ${isDark ? "#fff" : "#0A1628"} !important; border: none !important; border-bottom: 1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"} !important; width: 30px !important; height: 30px !important; line-height: 30px !important; font-size: 16px !important; font-weight: 700 !important; }
+  .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+  .leaflet-control-zoom a:hover { background: ${isDark ? "#243d57" : "#f0f4f8"} !important; }
+  .leaflet-popup-content-wrapper { background: ${isDark ? "#162236" : "#fff"} !important; color: ${isDark ? "#fff" : "#0A1628"} !important; border-radius: 10px !important; box-shadow: 0 4px 20px rgba(0,0,0,0.3) !important; border: 1px solid ${isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"} !important; font-size: 12px !important; font-weight: 600 !important; padding: 0 !important; }
+  .leaflet-popup-content { margin: 8px 12px !important; }
+  .leaflet-popup-tip { background: ${isDark ? "#162236" : "#fff"} !important; }
+  .pulse-ring { animation: pulseRing 1.6s ease-out infinite; }
+  @keyframes pulseRing {
+    0% { transform: scale(0.8); opacity: 1; }
+    80% { transform: scale(2.4); opacity: 0; }
+    100% { transform: scale(2.4); opacity: 0; }
   }
-  .leaflet-control-attribution { display: none; }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
 (function() {
-  var map = L.map('map', { zoomControl: false, attributionControl: false });
+  var map = L.map('map', {
+    zoomControl: true,
+    attributionControl: false,
+    zoomSnap: 0.5,
+    zoomDelta: 0.5,
+  });
 
-  L.tileLayer('${tileUrl}', { maxZoom: 19, subdomains: 'abcd' }).addTo(map);
+  map.zoomControl.setPosition('topright');
+
+  L.tileLayer('${tileUrl}', { maxZoom: 19, subdomains: 'abcd', detectRetina: true }).addTo(map);
 
   var branchLatLng = [${branchLat}, ${branchLng}];
   var deliveryLatVal = ${deliveryLatStr};
@@ -106,28 +147,50 @@ function generateLeafletHtml(opts: {
   var driverLatVal = ${driverLatStr};
   var driverLngVal = ${driverLngStr};
 
-  var restDiv = L.divIcon({ className: '', html: '<div class="rest-icon">🍽️</div>', iconSize: [36,36], iconAnchor: [18,18] });
-  var custDiv = L.divIcon({ className: '', html: '<div class="cust-icon">🏠</div>', iconSize: [36,36], iconAnchor: [18,18] });
-  var riderDiv = L.divIcon({ className: '', html: '<div class="rider-icon">🏍️</div>', iconSize: [40,40], iconAnchor: [20,20] });
+  var restIcon = L.divIcon({
+    className: '',
+    html: '<img src="data:image/svg+xml,' + '${encRest}' + '" width="44" height="52" />',
+    iconSize: [44, 52], iconAnchor: [22, 50], popupAnchor: [0, -48],
+  });
+  var custIcon = L.divIcon({
+    className: '',
+    html: '<img src="data:image/svg+xml,' + '${encCust}' + '" width="44" height="52" />',
+    iconSize: [44, 52], iconAnchor: [22, 50], popupAnchor: [0, -48],
+  });
+  var riderIcon = L.divIcon({
+    className: '',
+    html: '<div style="position:relative;width:48px;height:48px"><div class="pulse-ring" style="position:absolute;inset:4px;border-radius:50%;border:3px solid ${gold}"></div><img src="data:image/svg+xml,' + '${encRider}' + '" width="48" height="48" style="position:relative;z-index:1" /></div>',
+    iconSize: [48, 48], iconAnchor: [24, 24], popupAnchor: [0, -28],
+  });
 
-  L.marker(branchLatLng, { icon: restDiv }).addTo(map).bindTooltip('Restaurant', { permanent: false, direction: 'top' });
+  L.marker(branchLatLng, { icon: restIcon }).addTo(map).bindPopup('Sea Gull Restaurant');
 
   var customerLatLng = null;
   if (deliveryLatVal !== null && deliveryLngVal !== null) {
     customerLatLng = [deliveryLatVal, deliveryLngVal];
-    L.marker(customerLatLng, { icon: custDiv }).addTo(map).bindTooltip('Your location', { permanent: false, direction: 'top' });
+    L.marker(customerLatLng, { icon: custIcon }).addTo(map).bindPopup('Delivery Location');
   }
 
   window.riderMarker = null;
   if (driverLatVal !== null && driverLngVal !== null) {
-    window.riderMarker = L.marker([driverLatVal, driverLngVal], { icon: riderDiv }).addTo(map).bindTooltip('Rider', { permanent: false, direction: 'top' });
+    window.riderMarker = L.marker([driverLatVal, driverLngVal], { icon: riderIcon }).addTo(map).bindPopup('Your Rider');
   }
 
   var routeCoords = ${routeJson};
   if (routeCoords && routeCoords.length > 1) {
-    L.polyline(routeCoords, { color: '${gold}', weight: 5, opacity: 0.85, lineJoin: 'round' }).addTo(map);
+    L.polyline(routeCoords, {
+      color: '${gold}', weight: 5, opacity: 0.9,
+      lineJoin: 'round', lineCap: 'round',
+    }).addTo(map);
+    L.polyline(routeCoords, {
+      color: 'white', weight: 1.5, opacity: 0.35,
+      lineJoin: 'round', lineCap: 'round',
+    }).addTo(map);
   } else if (customerLatLng) {
-    L.polyline([branchLatLng, customerLatLng], { color: '${gold}', weight: 4, opacity: 0.5, dashArray: '8,8' }).addTo(map);
+    L.polyline([branchLatLng, customerLatLng], {
+      color: '${gold}', weight: 3.5, opacity: 0.55, dashArray: '10,10',
+      lineJoin: 'round',
+    }).addTo(map);
   }
 
   var boundsPoints = [branchLatLng];
@@ -137,7 +200,7 @@ function generateLeafletHtml(opts: {
   if (boundsPoints.length === 1) {
     map.setView(branchLatLng, 15);
   } else {
-    map.fitBounds(L.latLngBounds(boundsPoints), { padding: [40, 40] });
+    map.fitBounds(L.latLngBounds(boundsPoints), { padding: [52, 52], maxZoom: 16 });
   }
 
   function handleMessage(evt) {
@@ -147,7 +210,7 @@ function generateLeafletHtml(opts: {
         if (window.riderMarker) {
           window.riderMarker.setLatLng([data.lat, data.lng]);
         } else {
-          window.riderMarker = L.marker([data.lat, data.lng], { icon: riderDiv }).addTo(map).bindTooltip('Rider', { permanent: false, direction: 'top' });
+          window.riderMarker = L.marker([data.lat, data.lng], { icon: riderIcon }).addTo(map).bindPopup('Your Rider');
         }
       }
     } catch(e) {}
@@ -410,7 +473,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   mapArea: {
-    height: 240,
+    height: 280,
     position: "relative",
   },
   webview: {

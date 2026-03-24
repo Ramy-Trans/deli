@@ -35,6 +35,8 @@ function StatusStep({ statusKey, current, isLast, colors, cfg }: {
   cfg: { label: string; icon: string; color: string; desc: string };
 }) {
   const STATUS_TO_STEP: Record<string, string> = {
+    placed: "accepted",
+    payment_pending: "accepted",
     near_customer: "on_the_way",
     picked_up: "on_the_way",
     rider_assigned: "ready",

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { riderFetch, logoutRider, getRiderData } from "@/lib/api";
 import type { FormEvent } from "react";
 import {
-  Bike, MapPin, Package, Truck, CheckCircle, Clock, LogOut,
-  Wifi, WifiOff, RefreshCw, ChevronRight, Navigation,
+  Bike, MapPin, Truck, CheckCircle, LogOut,
+  Wifi, WifiOff, RefreshCw, Navigation,
 } from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -112,15 +112,6 @@ export default function RiderDashboard() {
     setChatSending(false);
   };
 
-  const acceptOrder = async (orderId: number) => {
-    setUpdating(orderId);
-    try {
-      await riderFetch(`/api/rider/orders/${orderId}/accept`, { method: "POST" });
-      await load(true);
-    } catch {}
-    setUpdating(null);
-  };
-
   const updateStatus = async (orderId: number, status: string) => {
     setUpdating(orderId);
     try {
@@ -137,7 +128,6 @@ export default function RiderDashboard() {
   };
 
   const myOrders = orders.filter(o => o.riderId !== null);
-  const available = orders.filter(o => o.riderId === null);
   const name = riderData?.user?.name ?? "Rider";
   const activeOrder = myOrders.find(o => !["delivered", "completed", "cancelled"].includes(o.status));
 
@@ -215,6 +205,21 @@ export default function RiderDashboard() {
           <div style={{ display: "flex", justifyContent: "center", padding: 60 }}><div className="spinner" /></div>
         ) : (
           <>
+            {/* No active order — waiting state */}
+            {!activeOrder && (
+              <div style={{
+                textAlign: "center", padding: "48px 24px",
+                background: "#162236", border: "1px solid rgba(255,255,255,0.06)",
+                borderRadius: 20, marginBottom: 20,
+              }}>
+                <Bike size={48} color="rgba(255,255,255,0.15)" style={{ margin: "0 auto 14px" }} />
+                <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 6 }}>Standing by</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.35)", lineHeight: 1.5 }}>
+                  The admin will assign you to an order.<br />Keep your GPS active and stay ready.
+                </div>
+              </div>
+            )}
+
             {/* Active order */}
             {activeOrder && (
               <div style={{ marginBottom: 20 }}>
@@ -312,28 +317,6 @@ export default function RiderDashboard() {
               </div>
             )}
 
-            {/* Available orders */}
-            <SectionHeader
-              label="Available Orders"
-              count={available.length}
-            />
-            {available.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "40px 20px", color: "rgba(255,255,255,0.3)" }}>
-                <Clock size={44} style={{ margin: "0 auto 10px", opacity: 0.4 }} />
-                <div style={{ fontSize: 15, fontWeight: 600 }}>No orders available</div>
-                <div style={{ fontSize: 12, marginTop: 4 }}>New orders will appear here automatically</div>
-              </div>
-            ) : (
-              available.map(order => (
-                <AvailableOrderCard
-                  key={order.id}
-                  order={order}
-                  accepting={updating === order.id}
-                  onAccept={() => acceptOrder(order.id)}
-                />
-              ))
-            )}
-
             {/* Completed orders (recent) */}
             {myOrders.filter(o => ["delivered", "completed"].includes(o.status)).length > 0 && (
               <div style={{ marginTop: 20 }}>
@@ -421,64 +404,6 @@ function ActiveOrderCard({ order, updating, onStatus }: { order: any; updating: 
               <CheckCircle size={16} /> Delivered!
             </span>
           )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AvailableOrderCard({ order, accepting, onAccept }: { order: any; accepting: boolean; onAccept: () => void }) {
-  const color = STATUS_COLOR[order.status] ?? "#3B82F6";
-  const time = new Date(order.createdAt).toLocaleTimeString("en-EG", { hour: "2-digit", minute: "2-digit" });
-
-  return (
-    <div style={{ background: "#162236", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 18, overflow: "hidden", marginBottom: 10 }}>
-      <div style={{ height: 2, background: color, opacity: 0.6 }} />
-      <div style={{ padding: "12px 16px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>{order.orderNumber}</div>
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", marginTop: 2 }}>
-              {order.user?.name} · {time}
-            </div>
-          </div>
-          <span style={{ padding: "3px 9px", borderRadius: 20, background: color + "18", color, fontSize: 10, fontWeight: 700 }}>
-            {STATUS_LABEL[order.status] ?? order.status}
-          </span>
-        </div>
-
-        {order.deliveryAddress && (
-          <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-            <MapPin size={12} color="rgba(255,255,255,0.3)" style={{ marginTop: 1, flexShrink: 0 }} />
-            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", lineHeight: 1.4 }}>{order.deliveryAddress}</div>
-          </div>
-        )}
-
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 15, fontWeight: 800, color: "#D4AF37" }}>EGP {parseFloat(order.total).toFixed(0)}</span>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>·</span>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>
-              {order.items?.length ?? 0} item{order.items?.length !== 1 ? "s" : ""}
-            </span>
-          </div>
-          <button
-            onClick={onAccept}
-            disabled={accepting}
-            style={{
-              background: accepting ? "rgba(34,197,94,0.3)" : "rgba(34,197,94,0.15)",
-              border: "1px solid rgba(34,197,94,0.3)",
-              color: "#22C55E", fontWeight: 700, borderRadius: 12,
-              padding: "8px 16px", fontSize: 13, cursor: "pointer",
-              display: "flex", alignItems: "center", gap: 5,
-            }}
-          >
-            {accepting
-              ? <span style={{ width: 12, height: 12, border: "2px solid rgba(34,197,94,0.4)", borderTopColor: "#22C55E", borderRadius: "50%", display: "inline-block", animation: "spin 0.8s linear infinite" }} />
-              : <Package size={13} />
-            }
-            Accept
-          </button>
         </div>
       </div>
     </div>

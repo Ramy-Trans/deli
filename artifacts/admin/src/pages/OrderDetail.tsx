@@ -124,7 +124,9 @@ export default function OrderDetailPage() {
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 20, fontWeight: 800, color: "#fff",
             }}>
-              {(order.user?.name ?? "?").charAt(0).toUpperCase()}
+              {order.user?.name
+                ? order.user.name.charAt(0).toUpperCase()
+                : <User size={22} color="#0FBCD4" />}
             </div>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{order.user?.name ?? "Unknown"}</div>
@@ -279,7 +281,9 @@ export default function OrderDetailPage() {
                   border: "1px solid #22C55E30", display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: 18, fontWeight: 700, color: "#fff",
                 }}>
-                  {rider.user?.name?.charAt(0) ?? "?"}
+                  {rider.user?.name?.charAt(0)
+                    ? rider.user.name.charAt(0).toUpperCase()
+                    : <Bike size={18} color="#22C55E" />}
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "#fff" }}>{rider.user?.name}</div>
