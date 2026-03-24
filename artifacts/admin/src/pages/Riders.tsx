@@ -3,7 +3,7 @@ import { apiFetch, getRiderDashboardUrl } from "@/lib/api";
 import BottomTabs from "@/components/BottomTabs";
 import {
   Bike, Link, Copy, Check, Star, ShieldCheck, Trash2, ChevronRight,
-  Plus, KeyRound, AlertCircle,
+  Plus, KeyRound, AlertCircle, MapPin,
 } from "lucide-react";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -19,10 +19,11 @@ function StatusDot({ status }: { status: string }) {
   return <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />;
 }
 
-const INITIAL = { name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "", loginPassword: "" };
+const INITIAL = { name: "", phone: "", vehicleType: "motorcycle", vehiclePlate: "", loginPassword: "", branchId: "" };
 
 export default function RidersPage() {
   const [riders, setRiders] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState(INITIAL);
@@ -33,16 +34,26 @@ export default function RidersPage() {
   const [pwReset, setPwReset] = useState<{ id: number; pw: string } | null>(null);
   const [pwSaving, setPwSaving] = useState(false);
 
+  const isSuperAdmin = !localStorage.getItem("admin_branch_id");
+
   const load = () => apiFetch("/api/admin/riders")
     .then(setRiders).catch(() => {}).finally(() => setLoading(false));
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    if (isSuperAdmin) {
+      apiFetch("/api/branches").then(setBranches).catch(() => {});
+    }
+  }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(""); setSaving(true);
     try {
-      await apiFetch("/api/admin/riders", { method: "POST", body: JSON.stringify(form) });
+      const payload: any = { ...form };
+      if (payload.branchId) payload.branchId = Number(payload.branchId);
+      else delete payload.branchId;
+      await apiFetch("/api/admin/riders", { method: "POST", body: JSON.stringify(payload) });
       setForm(INITIAL); setShowCreate(false); load();
     } catch (err: any) { setFormError(err.message); }
     setSaving(false);
@@ -146,6 +157,7 @@ export default function RidersPage() {
           riders.map(rider => (
             <RiderCard
               key={rider.id} rider={rider}
+              showBranch={isSuperAdmin}
               expanded={expandedId === rider.id}
               onToggle={() => setExpandedId(expandedId === rider.id ? null : rider.id)}
               onStatus={(s: string) => handleStatus(rider.id, s)}
@@ -199,6 +211,18 @@ export default function RidersPage() {
                   <option value="scooter">Scooter</option>
                 </select>
               </div>
+              {isSuperAdmin && (
+                <div>
+                  <label className="form-label">Assign to Branch</label>
+                  <select value={form.branchId} onChange={e => setForm(f => ({ ...f, branchId: e.target.value }))}
+                    className="input" style={{ appearance: "none" }}>
+                    <option value="">No branch (unassigned)</option>
+                    {branches.filter(b => b.isActive).map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="form-label">Portal Password (rider login)</label>
                 <input
@@ -256,7 +280,7 @@ export default function RidersPage() {
   );
 }
 
-function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }: any) {
+function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw, showBranch }: any) {
   const color = STATUS_COLOR[rider.status] ?? "#6B7280";
   const initial = rider.user?.name?.charAt(0)?.toUpperCase() ?? "?";
 
@@ -273,7 +297,7 @@ function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }:
           }}>{initial}</div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
               <span style={{ fontSize: 15, fontWeight: 700, color: "#fff" }}>{rider.user?.name ?? "Unknown"}</span>
               <span style={{
                 display: "inline-flex", alignItems: "center", gap: 4,
@@ -283,6 +307,26 @@ function RiderCard({ rider, expanded, onToggle, onStatus, onDelete, onResetPw }:
                 <StatusDot status={rider.status} />
                 {STATUS_LABEL[rider.status] ?? rider.status}
               </span>
+              {showBranch && rider.branch && (
+                <span style={{
+                  display: "inline-flex", alignItems: "center", gap: 3,
+                  padding: "2px 7px", borderRadius: 20,
+                  background: "rgba(15,188,212,0.12)", color: "#0FBCD4",
+                  fontSize: 10, fontWeight: 600,
+                }}>
+                  <MapPin size={9} />
+                  {rider.branch.name}
+                </span>
+              )}
+              {showBranch && !rider.branch && (
+                <span style={{
+                  padding: "2px 7px", borderRadius: 20,
+                  background: "rgba(107,114,128,0.15)", color: "#6B7280",
+                  fontSize: 10, fontWeight: 600,
+                }}>
+                  Unassigned
+                </span>
+              )}
             </div>
             <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>
               {rider.user?.phone ?? ""} · {rider.vehicleType}{rider.vehiclePlate ? ` · ${rider.vehiclePlate}` : ""}

@@ -209,16 +209,25 @@ router.patch("/orders/:id/assign-rider", requireAdmin, async (req, res) => {
 
 router.get("/riders", requireAdmin, async (req, res) => {
   try {
-    const riders = await db.select().from(ridersTable).orderBy(desc(ridersTable.createdAt));
+    const session = sessions.get(req.headers["x-admin-token"] as string);
+    const adminBranchId = session?.branchId ?? null;
+
+    const allRiders = await db.select().from(ridersTable).orderBy(desc(ridersTable.createdAt));
+    const filtered = adminBranchId
+      ? allRiders.filter(r => r.branchId === adminBranchId)
+      : allRiders;
 
     const enriched = await Promise.all(
-      riders.map(async (rider) => {
+      filtered.map(async (rider) => {
         const [user] = await db
           .select()
           .from(usersTable)
           .where(eq(usersTable.id, rider.userId))
           .limit(1);
-        return { ...rider, user };
+        const [branch] = rider.branchId
+          ? await db.select().from(branchesTable).where(eq(branchesTable.id, rider.branchId)).limit(1)
+          : [null];
+        return { ...rider, user, branch };
       })
     );
 
@@ -243,11 +252,17 @@ router.patch("/riders/:id/password", requireAdmin, async (req, res) => {
 
 router.post("/riders", requireAdmin, async (req, res) => {
   try {
-    const { name, phone, vehicleType, vehiclePlate, loginPassword } = req.body;
+    const session = sessions.get(req.headers["x-admin-token"] as string);
+    const adminBranchId = session?.branchId ?? null;
+
+    const { name, phone, vehicleType, vehiclePlate, loginPassword, branchId: bodyBranchId } = req.body;
 
     if (!name || !phone) {
       return res.status(400).json({ error: "Name and phone are required" });
     }
+
+    // Branch admins always create riders for their own branch; super admin can specify
+    const assignedBranchId = adminBranchId ?? bodyBranchId ?? null;
 
     const [existing] = await db
       .select()
@@ -281,6 +296,7 @@ router.post("/riders", requireAdmin, async (req, res) => {
       .insert(ridersTable)
       .values({
         userId,
+        branchId: assignedBranchId,
         vehicleType: vehicleType ?? "motorcycle",
         vehiclePlate: vehiclePlate ?? "",
         status: "offline" as any,

@@ -97,23 +97,25 @@ export default function CheckoutScreen() {
   };
 
   const autoDetectNearestBranch = async () => {
-    if (Platform.OS === "web") return;
     setBranchDetecting(true);
     try {
-      // 1. Try fresh GPS first
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === "granted") {
-        try {
-          const loc = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
-          const { latitude, longitude } = loc.coords;
-          setUserLat(latitude);
-          setUserLng(longitude);
-          await detectNearestBranch(latitude, longitude);
-          return;
-        } catch {
-          // GPS failed — fall through to saved location
+      // 1. Try fresh GPS (native only)
+      if (Platform.OS !== "web") {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === "granted") {
+          try {
+            const loc = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+            const { latitude, longitude } = loc.coords;
+            setUserLat(latitude);
+            setUserLng(longitude);
+            await detectNearestBranch(latitude, longitude);
+            setBranchDetecting(false);
+            return;
+          } catch {
+            // GPS failed — fall through to saved location
+          }
         }
       }
       // 2. Fall back to the delivery location saved from the map picker
