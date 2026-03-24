@@ -43,9 +43,9 @@ const HERO_SLIDES = [
 ];
 
 const BRANCHES = [
-  { id: 3, name: "Fifth Settlement", area: "New Cairo", address: "90th St, Fifth Settlement, Cairo", phone: "+20 100 015 7302", hours: "11:00 AM – 2:00 AM", delivery: "20–35 min", lat: 30.0213, lng: 31.4793 },
-  { id: 35, name: "Sheikh Zayed", area: "Giza", address: "Beverly Hills, Sheikh Zayed, Giza", phone: "+20 100 015 7302", hours: "11:00 AM – 2:00 AM", delivery: "25–40 min", lat: 30.0626, lng: 30.9734 },
-  { id: 38, name: "Madinaty", area: "East Cairo", address: "Commercial Zone B6, Madinaty", phone: "+20 100 015 7302", hours: "11:00 AM – 2:00 AM", delivery: "30–45 min", lat: 30.1151, lng: 31.6509 },
+  { id: 1, name: "Sea Gull Zamalek", area: "Zamalek, Cairo", address: "26 Sharia Hassan Sabri, Zamalek, Cairo", phone: "+20 2 2738-1234", hours: "11:00 AM – 2:00 AM", delivery: "20–35 min", lat: 30.0626, lng: 31.2197 },
+  { id: 2, name: "Sea Gull Maadi",   area: "Maadi, Cairo",   address: "Road 9, Maadi, Cairo",                         phone: "+20 2 2378-5678", hours: "11:00 AM – 2:00 AM", delivery: "25–40 min", lat: 29.9602, lng: 31.2569 },
+  { id: 3, name: "Sea Gull New Cairo", area: "New Cairo",    address: "5th Settlement, New Cairo, Cairo",             phone: "+20 2 2618-9012", hours: "11:00 AM – 2:00 AM", delivery: "30–45 min", lat: 30.0131, lng: 31.4703 },
 ];
 
 const REVIEWS = [
