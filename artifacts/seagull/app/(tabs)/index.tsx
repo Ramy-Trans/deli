@@ -426,7 +426,7 @@ export default function HomeScreen() {
                       { backgroundColor: `${colors.primary}18` },
                     ]}
                   >
-                    <MaterialCommunityIcons
+                    <Ionicons
                       name={cat.icon as any ?? "fish"}
                       size={22}
                       color={colors.primary}
