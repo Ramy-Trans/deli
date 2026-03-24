@@ -21,6 +21,7 @@ import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import LocationPickerModal from "@/components/LocationPickerModal";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -62,8 +63,24 @@ export default function CheckoutScreen() {
   const [userLng, setUserLng] = useState<number | null>(null);
   const [nearestBranchName, setNearestBranchName] = useState<string | null>(null);
   const [branchDetecting, setBranchDetecting] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
 
   useEffect(() => {
+    // Pre-fill saved delivery address from map picker if available
+    (async () => {
+      const savedAddr = await AsyncStorage.getItem("@delivery_address");
+      const savedLat  = await AsyncStorage.getItem("@delivery_lat");
+      const savedLng  = await AsyncStorage.getItem("@delivery_lng");
+      if (savedAddr) setAddress(savedAddr);
+      if (savedLat && savedLng) {
+        const lat = parseFloat(savedLat);
+        const lng = parseFloat(savedLng);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          setUserLat(lat);
+          setUserLng(lng);
+        }
+      }
+    })();
     autoDetectNearestBranch();
   }, []);
 
@@ -150,7 +167,7 @@ export default function CheckoutScreen() {
       router.push("/auth");
       return;
     }
-    if (orderType === "delivery" && !address.trim()) {
+    if (orderType === "delivery" && (!address.trim() || !userLat || !userLng)) {
       setAddressError(t.enterDeliveryAddressMsg);
       return;
     }
@@ -279,17 +296,48 @@ export default function CheckoutScreen() {
                 </Text>
               </View>
             )}
-            <TextInput
+
+            {/* Map-based address picker */}
+            <Pressable
               style={[
-                styles.input,
-                { backgroundColor: colors.surface, color: colors.text, borderColor: addressError ? "#EF4444" : colors.border },
+                styles.mapPickerBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: addressError ? "#EF4444" : userLat ? colors.oceanBlue + "60" : colors.border,
+                },
               ]}
-              placeholder={t.enterDeliveryAddressPlaceholder}
-              placeholderTextColor={colors.textMuted}
-              value={address}
-              onChangeText={(v) => { setAddress(v); setAddressError(""); }}
-              multiline
-            />
+              onPress={() => { setShowMapPicker(true); setAddressError(""); }}
+            >
+              <View style={[styles.mapPickerIcon, { backgroundColor: userLat ? colors.oceanBlue + "18" : colors.border + "50" }]}>
+                <MaterialCommunityIcons
+                  name={userLat ? "map-marker-check" : "map-marker-plus"}
+                  size={22}
+                  color={userLat ? colors.oceanBlue : colors.textSecondary}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                {address ? (
+                  <>
+                    <Text style={[styles.mapPickerAddressText, { color: colors.text }]} numberOfLines={2}>
+                      {address}
+                    </Text>
+                    <Text style={[styles.mapPickerSubText, { color: colors.textSecondary }]}>
+                      Tap to change location
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={[styles.mapPickerPlaceholder, { color: colors.textSecondary }]}>
+                      Pick your delivery location
+                    </Text>
+                    <Text style={[styles.mapPickerSubText, { color: colors.textMuted }]}>
+                      Select on map for accurate delivery
+                    </Text>
+                  </>
+                )}
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textSecondary} />
+            </Pressable>
             {addressError ? <Text style={{ color: "#EF4444", fontSize: 12, marginTop: 4 }}>{addressError}</Text> : null}
             <TextInput
               style={[
@@ -474,6 +522,24 @@ export default function CheckoutScreen() {
         ) : null}
       </ScrollView>
 
+      <LocationPickerModal
+        visible={showMapPicker}
+        onClose={() => setShowMapPicker(false)}
+        onAssign={async (addr, lat, lng) => {
+          setUserLat(lat);
+          setUserLng(lng);
+          setAddress(addr);
+          setAddressError("");
+          setShowMapPicker(false);
+          await AsyncStorage.setItem("@delivery_lat", lat.toString());
+          await AsyncStorage.setItem("@delivery_lng", lng.toString());
+          await AsyncStorage.setItem("@delivery_address", addr);
+          detectNearestBranch(lat, lng);
+        }}
+        initialLat={userLat ?? undefined}
+        initialLng={userLng ?? undefined}
+      />
+
       {/* Place Order */}
       <View
         style={[
@@ -555,6 +621,36 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     minHeight: 50,
+  },
+  mapPickerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 12,
+    gap: 12,
+    minHeight: 64,
+  },
+  mapPickerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapPickerAddressText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  mapPickerPlaceholder: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+  },
+  mapPickerSubText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    marginTop: 2,
   },
   toggleRow: {
     flexDirection: "row",

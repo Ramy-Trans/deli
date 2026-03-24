@@ -348,7 +348,7 @@ export default function TrackingMap({
           <>
             <WebView
               ref={webViewRef}
-              source={{ html: htmlSource }}
+              source={{ html: htmlSource, baseUrl: "https://localhost/" }}
               style={styles.webview}
               scrollEnabled={false}
               bounces={false}
@@ -356,6 +356,8 @@ export default function TrackingMap({
               javaScriptEnabled
               domStorageEnabled
               mixedContentMode="always"
+              allowUniversalAccessFromFileURLs
+              allowFileAccessFromFileURLs
               allowsInlineMediaPlayback
               onMessage={onMessage}
               onLoad={() => setMapLoading(false)}

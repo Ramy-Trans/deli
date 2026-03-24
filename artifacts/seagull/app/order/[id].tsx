@@ -336,10 +336,10 @@ export default function OrderDetailScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchOrder(); }} tintColor={colors.oceanBlue} />
         }
       >
-        {isDelivery && isActive && (
+        {isDelivery && currentStatus !== "cancelled" && (
           <View style={{ marginTop: 16 }}>
             <TrackingMap
-              driverLocation={driverLocation}
+              driverLocation={isActive ? driverLocation : null}
               status={currentStatus}
               eta={etaMinutes}
               branchLat={order.branch?.latitude ? parseFloat(order.branch.latitude) : null}

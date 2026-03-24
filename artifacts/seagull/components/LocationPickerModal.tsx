@@ -294,12 +294,14 @@ export default function LocationPickerModal({
         <View style={styles.mapContainer}>
           <WebView
             ref={webViewRef}
-            source={{ html: pickerHtml }}
+            source={{ html: pickerHtml, baseUrl: "https://localhost/" }}
             style={styles.webview}
             originWhitelist={["*"]}
             javaScriptEnabled
             domStorageEnabled
             mixedContentMode="always"
+            allowUniversalAccessFromFileURLs
+            allowFileAccessFromFileURLs
             onMessage={onMessage}
             onLoad={() => setMapReady(true)}
             onError={() => {}}
