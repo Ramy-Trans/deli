@@ -29,7 +29,7 @@ async function fetchRouteFromORS(
           [toLng, toLat],
         ],
       }),
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(3000),
     });
 
     if (!res.ok) {
@@ -62,7 +62,7 @@ async function fetchRouteFromOSRM(
 ): Promise<{ coordinates: [number, number][]; distance: number; duration: number } | null> {
   try {
     const url = `${OSRM_URL}/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
 
     if (!res.ok) return null;
 
