@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { ShoppingCart, User, Menu, X, Fish } from "lucide-react";
+import { ShoppingCart, User, Menu, X, ChevronDown, LogOut, Package } from "lucide-react";
 
 interface NavbarProps {
   onAuthClick: () => void;
   onCartClick: () => void;
 }
 
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const LOGO_URL = "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=80&h=80&fit=crop&crop=center&auto=format&q=80";
 
 export default function Navbar({ onAuthClick, onCartClick }: NavbarProps) {
   const { count } = useCart();
@@ -17,6 +17,15 @@ export default function Navbar({ onAuthClick, onCartClick }: NavbarProps) {
   const [loc] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => { setMobileOpen(false); }, [loc]);
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -26,41 +35,68 @@ export default function Navbar({ onAuthClick, onCartClick }: NavbarProps) {
 
   const isActive = (href: string) => href === "/" ? loc === "/" : loc.startsWith(href);
 
+  const navStyle: React.CSSProperties = {
+    position: "sticky",
+    top: 0,
+    zIndex: 100,
+    background: scrolled ? "rgba(255,255,255,0.98)" : "#fff",
+    backdropFilter: scrolled ? "blur(20px)" : "none",
+    borderBottom: `1px solid ${scrolled ? "var(--border)" : "var(--border)"}`,
+    padding: `0 24px`,
+    height: scrolled ? 60 : 72,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    transition: "height 0.25s, background 0.25s, box-shadow 0.25s",
+    boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.08)" : "none",
+  };
+
   return (
     <>
-      <nav style={{
-        position: "sticky", top: 0, zIndex: 50,
-        background: "rgba(10,22,40,0.95)",
-        backdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
-        padding: "0 24px",
-        height: 64,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-      }}>
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-          <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #1A6FA8, #0FBCD4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Fish size={20} color="#fff" />
+      <nav style={navStyle}>
+        {/* Logo */}
+        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", flexShrink: 0 }}>
+          <div style={{
+            width: 38, height: 38, borderRadius: 10,
+            background: "var(--primary)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontWeight: 900, color: "#fff", fontSize: 16, letterSpacing: "-0.5px",
+          }}>
+            SG
           </div>
-          <span style={{ fontSize: 18, fontWeight: 800, color: "#fff" }}>Sea Gull</span>
+          <span style={{ fontSize: 17, fontWeight: 800, color: "var(--dark)", letterSpacing: "-0.3px" }}>
+            Sea Gull
+          </span>
         </Link>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 4, flex: 1, justifyContent: "center" }} className="hidden-mobile">
+        {/* Desktop Nav Links */}
+        <div style={{ display: "flex", alignItems: "center", gap: 2, flex: 1, justifyContent: "center" }} className="hide-mobile">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               style={{
                 padding: "8px 16px",
-                borderRadius: 10,
-                color: isActive(link.href) ? "#0FBCD4" : "rgba(255,255,255,0.65)",
+                borderRadius: 8,
+                color: isActive(link.href) ? "var(--primary)" : "var(--gray-500)",
                 fontWeight: isActive(link.href) ? 700 : 500,
                 fontSize: 14,
                 textDecoration: "none",
-                background: isActive(link.href) ? "rgba(15,188,212,0.1)" : "transparent",
-                transition: "all 0.2s",
+                background: isActive(link.href) ? "var(--primary-light)" : "transparent",
+                transition: "all 0.15s",
+              }}
+              onMouseEnter={(e) => {
+                if (!isActive(link.href)) {
+                  (e.currentTarget as HTMLElement).style.background = "var(--gray-50)";
+                  (e.currentTarget as HTMLElement).style.color = "var(--dark)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isActive(link.href)) {
+                  (e.currentTarget as HTMLElement).style.background = "transparent";
+                  (e.currentTarget as HTMLElement).style.color = "var(--gray-500)";
+                }
               }}
             >
               {link.label}
@@ -68,105 +104,159 @@ export default function Navbar({ onAuthClick, onCartClick }: NavbarProps) {
           ))}
         </div>
 
+        {/* Right side actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {/* Cart */}
           <button
             onClick={onCartClick}
             style={{
               position: "relative",
-              width: 42, height: 42, borderRadius: 12,
-              background: "rgba(255,255,255,0.07)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              width: 42, height: 42, borderRadius: 10,
+              background: count > 0 ? "var(--primary-light)" : "var(--gray-50)",
+              border: `1px solid ${count > 0 ? "rgba(198,40,40,0.2)" : "var(--border)"}`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              cursor: "pointer", color: "#fff",
+              cursor: "pointer",
+              color: count > 0 ? "var(--primary)" : "var(--gray-500)",
+              transition: "all 0.15s",
             }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--primary-light)"; (e.currentTarget as HTMLElement).style.color = "var(--primary)"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = count > 0 ? "var(--primary-light)" : "var(--gray-50)"; (e.currentTarget as HTMLElement).style.color = count > 0 ? "var(--primary)" : "var(--gray-500)"; }}
           >
             <ShoppingCart size={18} />
             {count > 0 && (
               <span style={{
-                position: "absolute", top: -6, right: -6,
-                background: "#D4AF37", color: "#0A1628",
-                borderRadius: "50%", width: 20, height: 20,
-                fontSize: 11, fontWeight: 800,
+                position: "absolute", top: -5, right: -5,
+                background: "var(--primary)", color: "#fff",
+                borderRadius: "50%", width: 19, height: 19,
+                fontSize: 10, fontWeight: 800,
                 display: "flex", alignItems: "center", justifyContent: "center",
-              }}>{count > 9 ? "9+" : count}</span>
+                border: "2px solid #fff",
+              }}>
+                {count > 9 ? "9+" : count}
+              </span>
             )}
           </button>
 
+          {/* Auth */}
           {user ? (
             <div style={{ position: "relative" }}>
               <button
                 onClick={() => setUserMenuOpen((p) => !p)}
                 style={{
                   display: "flex", alignItems: "center", gap: 8,
-                  background: "rgba(255,255,255,0.07)",
-                  border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 12, padding: "8px 12px",
-                  cursor: "pointer", color: "#fff", fontSize: 13, fontWeight: 600,
+                  background: "var(--gray-50)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 10, padding: "8px 12px",
+                  cursor: "pointer", color: "var(--dark)", fontSize: 13, fontWeight: 600,
+                  transition: "all 0.15s",
                 }}
               >
-                <div style={{ width: 24, height: 24, borderRadius: "50%", background: "linear-gradient(135deg,#1A6FA8,#0FBCD4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>
-                  {user.name?.[0]?.toUpperCase()}
+                <div style={{
+                  width: 26, height: 26, borderRadius: "50%",
+                  background: "var(--primary)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 11, fontWeight: 800, color: "#fff",
+                }}>
+                  {user.name?.[0]?.toUpperCase() ?? "U"}
                 </div>
-                <span className="hidden-mobile">{user.name?.split(" ")[0]}</span>
+                <span className="hide-mobile" style={{ maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.name?.split(" ")[0]}</span>
+                <ChevronDown size={14} color="var(--gray-400)" />
               </button>
               {userMenuOpen && (
-                <div style={{
-                  position: "absolute", top: "calc(100% + 8px)", right: 0,
-                  background: "#0F2437", border: "1px solid rgba(255,255,255,0.1)",
-                  borderRadius: 14, padding: 8, minWidth: 180, zIndex: 100,
-                }}>
-                  <div style={{ padding: "8px 12px", color: "rgba(255,255,255,0.5)", fontSize: 12 }}>{user.email || user.phone}</div>
-                  <div style={{ height: 1, background: "rgba(255,255,255,0.07)", margin: "4px 0" }} />
-                  <Link href="/orders" onClick={() => setUserMenuOpen(false)} style={{ display: "block", padding: "8px 12px", color: "#fff", textDecoration: "none", fontSize: 13, borderRadius: 8, transition: "background 0.15s" }}>My Orders</Link>
-                  <button onClick={() => { logout(); setUserMenuOpen(false); }} style={{ width: "100%", textAlign: "left", padding: "8px 12px", color: "#EF4444", fontSize: 13, background: "none", border: "none", cursor: "pointer", borderRadius: 8 }}>Sign Out</button>
-                </div>
+                <>
+                  <div style={{ position: "fixed", inset: 0, zIndex: 90 }} onClick={() => setUserMenuOpen(false)} />
+                  <div style={{
+                    position: "absolute", top: "calc(100% + 8px)", right: 0,
+                    background: "#fff",
+                    border: "1px solid var(--border)",
+                    borderRadius: 14,
+                    padding: 8,
+                    minWidth: 200,
+                    zIndex: 91,
+                    boxShadow: "var(--shadow-lg)",
+                  }}>
+                    <div style={{ padding: "8px 12px 10px", borderBottom: "1px solid var(--border)", marginBottom: 4 }}>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: "var(--dark)" }}>{user.name}</p>
+                      <p style={{ fontSize: 12, color: "var(--gray-500)", marginTop: 2 }}>{user.phone}</p>
+                    </div>
+                    <Link
+                      href="/orders"
+                      onClick={() => setUserMenuOpen(false)}
+                      style={{ display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", color: "var(--dark)", textDecoration: "none", fontSize: 13, borderRadius: 8, transition: "background 0.1s" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--gray-50)"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                    >
+                      <Package size={14} color="var(--gray-500)" /> My Orders
+                    </Link>
+                    <button
+                      onClick={() => { logout(); setUserMenuOpen(false); }}
+                      style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", color: "#EF4444", fontSize: 13, background: "none", border: "none", cursor: "pointer", borderRadius: 8, transition: "background 0.1s" }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "#FEF2F2"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                    >
+                      <LogOut size={14} /> Sign Out
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           ) : (
-            <button onClick={onAuthClick} className="btn-primary" style={{ padding: "8px 16px", fontSize: 13 }}>
-              <User size={15} /> Sign In
+            <button onClick={onAuthClick} className="sg-btn sg-btn-primary" style={{ padding: "9px 18px", fontSize: 13 }}>
+              <User size={14} /> Sign In
             </button>
           )}
 
+          {/* Mobile menu toggle */}
           <button
             onClick={() => setMobileOpen((p) => !p)}
-            style={{ display: "none", width: 42, height: 42, borderRadius: 12, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#fff" }}
             className="show-mobile"
+            style={{
+              display: "none", width: 42, height: 42, borderRadius: 10,
+              background: "var(--gray-50)", border: "1px solid var(--border)",
+              alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--dark)",
+            }}
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </nav>
 
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div style={{ position: "fixed", inset: "64px 0 0", background: "rgba(10,22,40,0.98)", zIndex: 40, display: "flex", flexDirection: "column", padding: 20, gap: 8 }}>
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              style={{
-                padding: "14px 16px",
-                borderRadius: 12,
-                color: isActive(link.href) ? "#0FBCD4" : "#fff",
-                fontWeight: isActive(link.href) ? 700 : 500,
-                fontSize: 16,
-                textDecoration: "none",
-                background: isActive(link.href) ? "rgba(15,188,212,0.1)" : "rgba(255,255,255,0.04)",
-              }}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <div style={{
+          position: "fixed", inset: "0 0 0 0",
+          background: "rgba(0,0,0,0.3)", zIndex: 98,
+        }} onClick={() => setMobileOpen(false)}>
+          <div
+            style={{
+              position: "absolute", top: 0, left: 0, right: 0,
+              background: "#fff", padding: "72px 16px 24px",
+              display: "flex", flexDirection: "column", gap: 4,
+              boxShadow: "var(--shadow-lg)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                style={{
+                  padding: "14px 16px",
+                  borderRadius: 10,
+                  color: isActive(link.href) ? "var(--primary)" : "var(--dark)",
+                  fontWeight: isActive(link.href) ? 700 : 500,
+                  fontSize: 16,
+                  textDecoration: "none",
+                  background: isActive(link.href) ? "var(--primary-light)" : "transparent",
+                }}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
         </div>
       )}
-
-      <style>{`
-        @media (max-width: 768px) {
-          .hidden-mobile { display: none !important; }
-          .show-mobile { display: flex !important; }
-        }
-      `}</style>
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "wouter";
-import { Package, Clock, CheckCircle, XCircle, Bike, ChefHat, Fish } from "lucide-react";
+import { Package, Clock, CheckCircle, XCircle, Bike, ChefHat, ChevronRight, UtensilsCrossed } from "lucide-react";
 
 interface Order {
   id: number;
@@ -14,12 +14,12 @@ interface Order {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: any; bg: string }> = {
-  pending: { label: "Pending", color: "#D4AF37", icon: Clock, bg: "rgba(212,175,55,0.15)" },
-  confirmed: { label: "Confirmed", color: "#0FBCD4", icon: CheckCircle, bg: "rgba(15,188,212,0.15)" },
-  preparing: { label: "Preparing", color: "#8B5CF6", icon: ChefHat, bg: "rgba(139,92,246,0.15)" },
-  out_for_delivery: { label: "On the Way", color: "#F59E0B", icon: Bike, bg: "rgba(245,158,11,0.15)" },
-  delivered: { label: "Delivered", color: "#22C55E", icon: CheckCircle, bg: "rgba(34,197,94,0.15)" },
-  cancelled: { label: "Cancelled", color: "#EF4444", icon: XCircle, bg: "rgba(239,68,68,0.15)" },
+  pending:          { label: "Pending",      color: "#D97706", icon: Clock,        bg: "#FFFBEB" },
+  confirmed:        { label: "Confirmed",    color: "#2563EB", icon: CheckCircle,  bg: "#EFF6FF" },
+  preparing:        { label: "Preparing",    color: "#7C3AED", icon: ChefHat,      bg: "#F5F3FF" },
+  out_for_delivery: { label: "On the Way",   color: "#0891B2", icon: Bike,         bg: "#ECFEFF" },
+  delivered:        { label: "Delivered",    color: "#16A34A", icon: CheckCircle,  bg: "#F0FDF4" },
+  cancelled:        { label: "Cancelled",    color: "#DC2626", icon: XCircle,      bg: "#FEF2F2" },
 };
 
 export default function OrdersPage({ onAuthRequired }: { onAuthRequired: () => void }) {
@@ -39,10 +39,12 @@ export default function OrdersPage({ onAuthRequired }: { onAuthRequired: () => v
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 700, margin: "0 auto", padding: "24px" }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 24 }}>My Orders</h1>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {[...Array(4)].map((_, i) => <div key={i} style={{ height: 100, borderRadius: 16, background: "rgba(255,255,255,0.04)" }} />)}
+      <div style={{ background: "var(--bg-alt)", minHeight: "100vh", padding: "40px 24px" }}>
+        <div style={{ maxWidth: 700, margin: "0 auto" }}>
+          <h1 style={{ fontSize: 24, fontWeight: 900, color: "var(--dark)", marginBottom: 28, letterSpacing: "-0.5px" }}>My Orders</h1>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {[...Array(4)].map((_, i) => <div key={i} className="sg-skeleton" style={{ height: 110, borderRadius: 16 }} />)}
+          </div>
         </div>
       </div>
     );
@@ -50,63 +52,90 @@ export default function OrdersPage({ onAuthRequired }: { onAuthRequired: () => v
 
   if (!isAuthed) {
     return (
-      <div style={{ textAlign: "center", padding: "80px 24px" }}>
-        <Package size={48} style={{ opacity: 0.2, margin: "0 auto 16px", display: "block" }} />
-        <h2 style={{ color: "#fff", fontWeight: 700, marginBottom: 8 }}>Sign in to view orders</h2>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginBottom: 24 }}>Track your order history and current deliveries</p>
-        <button onClick={onAuthRequired} className="btn-primary">Sign In</button>
+      <div style={{ background: "var(--bg-alt)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 24px" }}>
+        <div style={{ textAlign: "center", maxWidth: 400 }}>
+          <div style={{ width: 72, height: 72, borderRadius: "50%", background: "var(--primary-light)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+            <Package size={28} color="var(--primary)" />
+          </div>
+          <h2 style={{ color: "var(--dark)", fontWeight: 800, fontSize: 20, marginBottom: 8 }}>Sign in to view orders</h2>
+          <p style={{ color: "var(--gray-500)", fontSize: 14, marginBottom: 24 }}>Track your order history and current deliveries</p>
+          <button onClick={onAuthRequired} className="sg-btn sg-btn-primary" style={{ padding: "12px 28px" }}>Sign In</button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: 700, margin: "0 auto", padding: "24px 24px 60px" }}>
-      <h1 style={{ fontSize: 24, fontWeight: 800, color: "#fff", marginBottom: 4 }}>My Orders</h1>
-      <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, marginBottom: 24 }}>{orders.length} order{orders.length !== 1 ? "s" : ""} total</p>
+    <div style={{ background: "var(--bg-alt)", minHeight: "100vh", padding: "40px 24px 80px" }}>
+      <div style={{ maxWidth: 700, margin: "0 auto" }}>
+        <h1 style={{ fontSize: 26, fontWeight: 900, color: "var(--dark)", marginBottom: 6, letterSpacing: "-0.5px" }}>My Orders</h1>
+        <p style={{ color: "var(--gray-400)", fontSize: 14, marginBottom: 28 }}>{orders.length} order{orders.length !== 1 ? "s" : ""} total</p>
 
-      {orders.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <Fish size={48} style={{ opacity: 0.15, margin: "0 auto 16px", display: "block" }} />
-          <h2 style={{ color: "#fff", fontWeight: 700, marginBottom: 8 }}>No orders yet</h2>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginBottom: 24 }}>Start your first seafood adventure!</p>
-          <button onClick={() => setLoc("/menu")} className="btn-primary">Browse Menu</button>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {orders.map((order) => {
-            const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending;
-            const Icon = cfg.icon;
-            return (
-              <div key={order.id} style={{ background: "#0F2437", borderRadius: 16, border: "1px solid rgba(255,255,255,0.07)", padding: 18, cursor: "pointer", transition: "border-color 0.2s" }}
-                onMouseEnter={(e) => (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.15)"}
-                onMouseLeave={(e) => (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.07)"}
-                onClick={() => setLoc(`/orders/${order.id}`)}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
-                  <div>
-                    <p style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>Order #{order.id}</p>
-                    <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 12, marginTop: 2 }}>
-                      {new Date(order.createdAt).toLocaleDateString("en-EG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    </p>
+        {orders.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "60px 20px", background: "#fff", borderRadius: 20, border: "1px solid var(--border)" }}>
+            <div style={{ width: 72, height: 72, borderRadius: "50%", background: "var(--gray-100)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+              <UtensilsCrossed size={28} color="var(--gray-300)" />
+            </div>
+            <h2 style={{ color: "var(--dark)", fontWeight: 700, fontSize: 18, marginBottom: 8 }}>No orders yet</h2>
+            <p style={{ color: "var(--gray-400)", fontSize: 14, marginBottom: 24 }}>Start your first seafood adventure!</p>
+            <button onClick={() => setLoc("/menu")} className="sg-btn sg-btn-primary" style={{ padding: "12px 28px" }}>Browse Menu</button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {orders.map((order) => {
+              const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending;
+              const Icon = cfg.icon;
+              return (
+                <div
+                  key={order.id}
+                  style={{
+                    background: "#fff", borderRadius: 16,
+                    border: "1px solid var(--border)",
+                    padding: 20, cursor: "pointer",
+                    transition: "box-shadow 0.2s, border-color 0.2s",
+                    boxShadow: "var(--shadow-sm)",
+                  }}
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow)";
+                    (e.currentTarget as HTMLElement).style.borderColor = "var(--primary)";
+                  }}
+                  onMouseLeave={(e) => {
+                    (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow-sm)";
+                    (e.currentTarget as HTMLElement).style.borderColor = "var(--border)";
+                  }}
+                  onClick={() => setLoc(`/orders/${order.id}`)}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                    <div>
+                      <p style={{ color: "var(--dark)", fontWeight: 700, fontSize: 15 }}>Order #{order.id}</p>
+                      <p style={{ color: "var(--gray-400)", fontSize: 12, marginTop: 3 }}>
+                        {new Date(order.createdAt).toLocaleDateString("en-EG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, background: cfg.bg, borderRadius: 8, padding: "5px 10px" }}>
+                      <Icon size={13} color={cfg.color} />
+                      <span style={{ color: cfg.color, fontSize: 12, fontWeight: 700 }}>{cfg.label}</span>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, background: cfg.bg, borderRadius: 8, padding: "6px 10px" }}>
-                    <Icon size={13} color={cfg.color} />
-                    <span style={{ color: cfg.color, fontSize: 12, fontWeight: 700 }}>{cfg.label}</span>
+
+                  <div style={{ height: 1, background: "var(--border)", margin: "10px 0" }} />
+
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <p style={{ color: "var(--gray-500)", fontSize: 12, marginBottom: 2 }}>{order.deliveryAddress}</p>
+                      <p style={{ color: "var(--gray-400)", fontSize: 11, textTransform: "capitalize" }}>{order.paymentMethod?.replace(/_/g, " ")}</p>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ color: "var(--primary)", fontWeight: 800, fontSize: 16 }}>EGP {Number(order.total).toFixed(0)}</span>
+                      <ChevronRight size={16} color="var(--gray-300)" />
+                    </div>
                   </div>
                 </div>
-                <div style={{ height: 1, background: "rgba(255,255,255,0.05)", margin: "10px 0" }} />
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <div>
-                    <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 12 }}>{order.deliveryAddress}</p>
-                    <p style={{ color: "rgba(255,255,255,0.3)", fontSize: 11, marginTop: 2, textTransform: "capitalize" }}>{order.paymentMethod?.replace(/_/g, " ")}</p>
-                  </div>
-                  <span style={{ color: "#D4AF37", fontWeight: 800, fontSize: 16 }}>EGP {Number(order.total).toFixed(0)}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -33,9 +33,11 @@ function App() {
               <Route path="/orders" component={() => <OrdersPage onAuthRequired={() => setShowAuth(true)} />} />
               <Route path="/orders/:id" component={OrderDetailPage} />
               <Route component={() => (
-                <div style={{ textAlign: "center", padding: "80px 24px" }}>
-                  <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 48, marginBottom: 12 }}>404</p>
-                  <p style={{ color: "rgba(255,255,255,0.3)", fontSize: 16 }}>Page not found</p>
+                <div style={{ textAlign: "center", padding: "100px 24px", minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                  <p style={{ fontSize: 72, fontWeight: 900, color: "var(--gray-100)", marginBottom: 8 }}>404</p>
+                  <p style={{ color: "var(--dark)", fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Page not found</p>
+                  <p style={{ color: "var(--gray-400)", fontSize: 14, marginBottom: 24 }}>The page you're looking for doesn't exist.</p>
+                  <a href="/" className="sg-btn sg-btn-primary" style={{ textDecoration: "none", padding: "12px 28px" }}>Go Home</a>
                 </div>
               )} />
             </Switch>

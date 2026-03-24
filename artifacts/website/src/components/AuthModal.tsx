@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { X, Phone, Lock, User as UserIcon, Eye, EyeOff, Loader } from "lucide-react";
+import { X, Phone, Lock, User as UserIcon, Eye, EyeOff } from "lucide-react";
 
 interface AuthModalProps {
   onClose: () => void;
@@ -18,8 +18,8 @@ export default function AuthModal({ onClose }: AuthModalProps) {
 
   const handle = async () => {
     setError("");
-    if (!phone || !password) { setError("Phone and password required"); return; }
-    if (mode === "register" && !name) { setError("Name required"); return; }
+    if (!phone || !password) { setError("Phone and password are required"); return; }
+    if (mode === "register" && !name) { setError("Full name is required"); return; }
     setLoading(true);
     try {
       const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
@@ -44,59 +44,107 @@ export default function AuthModal({ onClose }: AuthModalProps) {
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={onClose}>
-      <div style={{ background: "#0F2437", borderRadius: 20, padding: 28, width: "100%", maxWidth: 400, border: "1px solid rgba(255,255,255,0.1)" }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+    <div
+      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, backdropFilter: "blur(4px)" }}
+      onClick={onClose}
+    >
+      <div
+        style={{ background: "#fff", borderRadius: 20, padding: 32, width: "100%", maxWidth: 420, boxShadow: "var(--shadow-lg)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
           <div>
-            <h2 style={{ fontSize: 20, fontWeight: 800, color: "#fff" }}>{mode === "login" ? "Welcome Back" : "Create Account"}</h2>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 13, marginTop: 2 }}>{mode === "login" ? "Sign in to your account" : "Join Sea Gull restaurant"}</p>
+            <div style={{
+              width: 44, height: 44, borderRadius: 12,
+              background: "var(--primary)", marginBottom: 14,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontWeight: 900, color: "#fff", fontSize: 16,
+            }}>SG</div>
+            <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--dark)", marginBottom: 4 }}>
+              {mode === "login" ? "Welcome back" : "Create account"}
+            </h2>
+            <p style={{ color: "var(--gray-500)", fontSize: 13 }}>
+              {mode === "login" ? "Sign in to your Sea Gull account" : "Join Sea Gull restaurant"}
+            </p>
           </div>
-          <button onClick={onClose} style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.07)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.5)" }}>
-            <X size={18} />
+          <button
+            onClick={onClose}
+            style={{ width: 36, height: 36, borderRadius: 9, background: "var(--gray-100)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--gray-500)", flexShrink: 0, marginLeft: 12 }}
+          >
+            <X size={17} />
           </button>
         </div>
 
+        {/* Error */}
         {error && (
-          <div style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: 10, padding: "10px 14px", color: "#f87171", fontSize: 13, marginBottom: 16 }}>{error}</div>
+          <div style={{
+            background: "#FEF2F2", border: "1px solid rgba(198,40,40,0.2)",
+            borderRadius: 10, padding: "10px 14px",
+            color: "var(--primary)", fontSize: 13, marginBottom: 20,
+            display: "flex", alignItems: "center", gap: 8,
+          }}>
+            {error}
+          </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {/* Form */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {mode === "register" && (
             <div>
-              <label style={{ display: "block", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Full Name</label>
-              <div style={{ position: "relative" }}>
-                <UserIcon size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)" }} />
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" style={{ paddingLeft: 36 }} />
+              <label style={{ display: "block", color: "var(--gray-700)", fontSize: 12.5, fontWeight: 600, marginBottom: 7 }}>Full Name</label>
+              <div className="sg-input-wrap">
+                <UserIcon size={15} className="icon" />
+                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className="sg-input" />
               </div>
             </div>
           )}
           <div>
-            <label style={{ display: "block", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Phone Number</label>
-            <div style={{ position: "relative" }}>
-              <Phone size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)" }} />
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 100 000 0000" type="tel" style={{ paddingLeft: 36 }} />
+            <label style={{ display: "block", color: "var(--gray-700)", fontSize: 12.5, fontWeight: 600, marginBottom: 7 }}>Phone Number</label>
+            <div className="sg-input-wrap">
+              <Phone size={15} className="icon" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 100 000 0000" type="tel" className="sg-input" />
             </div>
           </div>
           <div>
-            <label style={{ display: "block", color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Password</label>
-            <div style={{ position: "relative" }}>
-              <Lock size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.3)" }} />
-              <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" type={showPw ? "text" : "password"} style={{ paddingLeft: 36, paddingRight: 40 }} onKeyDown={(e) => e.key === "Enter" && handle()} />
-              <button onClick={() => setShowPw((p) => !p)} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.3)" }}>
+            <label style={{ display: "block", color: "var(--gray-700)", fontSize: 12.5, fontWeight: 600, marginBottom: 7 }}>Password</label>
+            <div className="sg-input-wrap" style={{ position: "relative" }}>
+              <Lock size={15} className="icon" />
+              <input
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                type={showPw ? "text" : "password"}
+                className="sg-input"
+                style={{ paddingRight: 42 }}
+                onKeyDown={(e) => e.key === "Enter" && handle()}
+              />
+              <button
+                onClick={() => setShowPw((p) => !p)}
+                style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--gray-400)", display: "flex" }}
+              >
                 {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
           </div>
         </div>
 
-        <button onClick={handle} disabled={loading} className="btn-primary" style={{ width: "100%", marginTop: 24, justifyContent: "center", opacity: loading ? 0.7 : 1 }}>
-          {loading ? <Loader size={16} style={{ animation: "spin 0.7s linear infinite" }} /> : null}
+        <button
+          onClick={handle}
+          disabled={loading}
+          className="sg-btn sg-btn-primary"
+          style={{ width: "100%", marginTop: 24, justifyContent: "center", fontSize: 15, padding: "13px", borderRadius: 10, opacity: loading ? 0.8 : 1 }}
+        >
+          {loading ? <span className="sg-spinner sg-spinner-white" style={{ width: 18, height: 18, borderWidth: 2.5 }} /> : null}
           {loading ? "Please wait..." : mode === "login" ? "Sign In" : "Create Account"}
         </button>
 
-        <p style={{ textAlign: "center", marginTop: 16, color: "rgba(255,255,255,0.45)", fontSize: 13 }}>
+        <p style={{ textAlign: "center", marginTop: 18, color: "var(--gray-500)", fontSize: 13 }}>
           {mode === "login" ? "Don't have an account? " : "Already have an account? "}
-          <button onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }} style={{ color: "#0FBCD4", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 13 }}>
+          <button
+            onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
+            style={{ color: "var(--primary)", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontSize: 13 }}
+          >
             {mode === "login" ? "Sign Up" : "Sign In"}
           </button>
         </p>

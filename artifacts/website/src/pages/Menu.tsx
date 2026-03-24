@@ -1,24 +1,34 @@
 import { useEffect, useState, useCallback } from "react";
-import { useLocation } from "wouter";
-import { Search, SlidersHorizontal, Flame, Leaf, Fish, X } from "lucide-react";
+import {
+  Search, Flame, Leaf, Fish, X, UtensilsCrossed,
+  Droplets, Users, GlassWater, Cookie, ChefHat,
+  HeartHandshake, Plus, Check, Clock, SlidersHorizontal,
+} from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 interface Category { id: number; name: string; }
-interface Product { id: number; name: string; description: string; price: string; imageUrl: string; categoryId: number; isVegetarian: boolean; spiceLevel: number; preparationTime: number; isFeatured: boolean; }
+interface Product {
+  id: number; name: string; description: string; price: string;
+  discountedPrice?: string; imageUrl: string; categoryId: number;
+  isVegetarian: boolean; spiceLevel: number; preparationTime: number;
+  isFeatured: boolean; isBestSeller: boolean;
+}
 
-const ICON_MAP: Record<string, string> = {
-  fish: "🐟", shrimp: "🦐", lobster: "🦞", crab: "🦀", squid: "🦑", seafood: "🦞",
-  salad: "🥗", appetizer: "🥙", soup: "🍜", grill: "🔥", mixed: "🍽️", dessert: "🍨",
-  drinks: "🥤", rice: "🍚", pasta: "🍝",
-};
-function getIcon(name: string): string {
-  const lower = name.toLowerCase();
-  for (const [k, v] of Object.entries(ICON_MAP)) { if (lower.includes(k)) return v; }
-  return "🍽️";
+function getCatIcon(name: string) {
+  const l = name.toLowerCase();
+  if (l.includes("seafood") || l.includes("fish")) return Fish;
+  if (l.includes("grill") || l.includes("bbq") || l.includes("shrimp") || l.includes("prawn")) return Flame;
+  if (l.includes("salad")) return Leaf;
+  if (l.includes("soup")) return Droplets;
+  if (l.includes("family") || l.includes("meal")) return Users;
+  if (l.includes("kids") || l.includes("children")) return HeartHandshake;
+  if (l.includes("dessert") || l.includes("sweet")) return Cookie;
+  if (l.includes("drink") || l.includes("beverage") || l.includes("juice")) return GlassWater;
+  if (l.includes("pasta") || l.includes("rice") || l.includes("mixed")) return ChefHat;
+  return UtensilsCrossed;
 }
 
 export default function MenuPage() {
-  const [searchParams] = [new URLSearchParams(window.location.search)];
   const { addItem } = useCart();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -57,101 +67,180 @@ export default function MenuPage() {
   const addToCart = (p: Product) => {
     setAdding(p.id);
     addItem({ productId: p.id, name: p.name, price: Number(p.price), quantity: 1, image: p.imageUrl });
-    setTimeout(() => setAdding(null), 800);
+    setTimeout(() => setAdding(null), 900);
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "24px 24px 60px" }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 900, color: "#fff", marginBottom: 4 }}>Our Menu</h1>
-        <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 14 }}>Fresh from the sea, prepared with love</p>
+    <div style={{ background: "#fff", minHeight: "100vh" }}>
+      {/* Page header */}
+      <div style={{ background: "var(--dark)", padding: "40px 24px 32px" }}>
+        <div className="sg-container">
+          <h1 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 6 }}>Our Menu</h1>
+          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15 }}>Fresh from the sea, prepared with love</p>
+        </div>
       </div>
 
-      <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap" }}>
-        <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
-          <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,0.35)" }} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search dishes..." style={{ paddingLeft: 36, paddingRight: search ? 36 : 12 }} />
-          {search && (
-            <button onClick={() => setSearch("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,0.35)" }}><X size={14} /></button>
-          )}
+      {/* Sticky filter bar */}
+      <div style={{
+        background: "#fff", borderBottom: "1px solid var(--border)",
+        position: "sticky", top: 60, zIndex: 40,
+        padding: "14px 24px",
+        boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+      }}>
+        <div className="sg-container">
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            {/* Search */}
+            <div style={{ position: "relative", flex: "1 1 220px", minWidth: 200 }}>
+              <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--gray-400)" }} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search dishes..."
+                className="sg-input"
+                style={{ paddingLeft: 38, paddingRight: search ? 36 : 14 }}
+              />
+              {search && (
+                <button onClick={() => setSearch("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--gray-400)", display: "flex", alignItems: "center" }}>
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            {/* Veg filter */}
+            <button
+              onClick={() => setVegOnly((p) => !p)}
+              className="sg-btn"
+              style={{
+                padding: "9px 14px", fontSize: 13, borderRadius: 9,
+                border: `1.5px solid ${vegOnly ? "var(--success)" : "var(--border)"}`,
+                background: vegOnly ? "#F0FDF4" : "transparent",
+                color: vegOnly ? "var(--success)" : "var(--gray-500)",
+                fontWeight: 600,
+              }}
+            >
+              <Leaf size={14} /> Vegetarian
+            </button>
+          </div>
         </div>
-        <button
-          onClick={() => setVegOnly((p) => !p)}
-          style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", borderRadius: 10, border: `1.5px solid ${vegOnly ? "#4ade80" : "rgba(255,255,255,0.12)"}`, background: vegOnly ? "rgba(34,197,94,0.15)" : "rgba(255,255,255,0.05)", color: vegOnly ? "#4ade80" : "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
-        >
-          <Leaf size={14} /> Vegetarian
-        </button>
       </div>
 
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 8, marginBottom: 24 }}>
-        <button
-          onClick={() => setSelectedCat(null)}
-          style={{ flexShrink: 0, padding: "8px 16px", borderRadius: 10, border: `1.5px solid ${!selectedCat ? "#0FBCD4" : "rgba(255,255,255,0.12)"}`, background: !selectedCat ? "rgba(15,188,212,0.15)" : "rgba(255,255,255,0.04)", color: !selectedCat ? "#0FBCD4" : "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}
-        >
-          All Items
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCat(cat.id === selectedCat ? null : cat.id)}
-            style={{ flexShrink: 0, padding: "8px 16px", borderRadius: 10, border: `1.5px solid ${selectedCat === cat.id ? "#0FBCD4" : "rgba(255,255,255,0.12)"}`, background: selectedCat === cat.id ? "rgba(15,188,212,0.15)" : "rgba(255,255,255,0.04)", color: selectedCat === cat.id ? "#0FBCD4" : "rgba(255,255,255,0.6)", fontSize: 13, fontWeight: selectedCat === cat.id ? 700 : 500, cursor: "pointer", whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 6 }}
-          >
-            {getIcon(cat.name)} {cat.name}
-          </button>
-        ))}
-      </div>
-
-      {loading ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16 }}>
-          {[...Array(8)].map((_, i) => <div key={i} style={{ height: 280, borderRadius: 16, background: "rgba(255,255,255,0.04)" }} />)}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px" }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🍽️</div>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 16, marginBottom: 8 }}>No dishes found</p>
-          <p style={{ color: "rgba(255,255,255,0.25)", fontSize: 13 }}>Try a different category or search term</p>
-        </div>
-      ) : (
-        <>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, marginBottom: 16 }}>{filtered.length} item{filtered.length !== 1 ? "s" : ""}</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 16 }}>
-            {filtered.map((p) => (
-              <div key={p.id} className="card" style={{ transition: "transform 0.2s, border-color 0.2s", cursor: "pointer" }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.15)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = "none"; (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.07)"; }}
+      <div className="sg-page-content">
+        {/* Category tabs */}
+        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 28 }}>
+          {[{ id: null, name: "All Items" }, ...categories].map((cat) => {
+            const active = cat.id === selectedCat || (cat.id === null && selectedCat === null);
+            const Icon = cat.id ? getCatIcon(cat.name) : SlidersHorizontal;
+            return (
+              <button
+                key={cat.id ?? "all"}
+                onClick={() => setSelectedCat(cat.id)}
+                style={{
+                  flexShrink: 0, padding: "8px 16px", borderRadius: 10,
+                  border: `1.5px solid ${active ? "var(--primary)" : "var(--border)"}`,
+                  background: active ? "var(--primary-light)" : "#fff",
+                  color: active ? "var(--primary)" : "var(--gray-600)",
+                  fontSize: 13, fontWeight: active ? 700 : 500,
+                  cursor: "pointer", whiteSpace: "nowrap",
+                  display: "flex", alignItems: "center", gap: 6,
+                  transition: "all 0.15s",
+                }}
               >
-                <div style={{ position: "relative", height: 180 }}>
+                <Icon size={13} /> {cat.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Count */}
+        {!loading && (
+          <p style={{ color: "var(--gray-400)", fontSize: 13, marginBottom: 20 }}>
+            {filtered.length} item{filtered.length !== 1 ? "s" : ""}
+          </p>
+        )}
+
+        {/* Products grid */}
+        {loading ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
+            {[...Array(8)].map((_, i) => <div key={i} className="sg-skeleton" style={{ height: 300, borderRadius: 16 }} />)}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "80px 20px" }}>
+            <div style={{ width: 72, height: 72, borderRadius: "50%", background: "var(--gray-100)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+              <UtensilsCrossed size={28} color="var(--gray-300)" />
+            </div>
+            <p style={{ color: "var(--gray-700)", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>No dishes found</p>
+            <p style={{ color: "var(--gray-400)", fontSize: 13 }}>Try a different category or search term</p>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
+            {filtered.map((p) => (
+              <div key={p.id} className="sg-card" style={{ cursor: "default" }}>
+                {/* Image */}
+                <div style={{ position: "relative", height: 190, background: "var(--gray-100)", overflow: "hidden" }}>
                   {p.imageUrl ? (
-                    <img src={p.imageUrl} alt={p.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; (e.target as HTMLImageElement).nextElementSibling!.setAttribute("style", "display:flex"); }} />
-                  ) : null}
-                  <div style={{ display: p.imageUrl ? "none" : "flex", width: "100%", height: "100%", background: "linear-gradient(135deg,#0D3A5C,#1A6FA8)", alignItems: "center", justifyContent: "center", position: p.imageUrl ? "absolute" : "relative", top: 0, left: 0 }}>
-                    <Fish size={40} color="rgba(255,255,255,0.2)" />
-                  </div>
-                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(10,22,40,0.9) 0%, transparent 55%)" }} />
+                    <img
+                      src={p.imageUrl} alt={p.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.35s" }}
+                      loading="lazy"
+                      onMouseEnter={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1.04)"; }}
+                      onMouseLeave={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1)"; }}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                    />
+                  ) : (
+                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Fish size={40} color="var(--gray-300)" />
+                    </div>
+                  )}
+                  {/* Overlays */}
                   <div style={{ position: "absolute", top: 10, left: 10, display: "flex", gap: 4 }}>
-                    {p.isVegetarian && <span className="tag tag-veg" style={{ fontSize: 10, padding: "2px 6px" }}><Leaf size={9} /></span>}
-                    {p.spiceLevel > 0 && <span className="tag tag-spicy" style={{ fontSize: 10, padding: "2px 6px" }}><Flame size={9} /></span>}
+                    {p.isBestSeller && <span className="sg-tag sg-tag-best">Best Seller</span>}
+                    {p.isVegetarian && <span className="sg-tag sg-tag-veg"><Leaf size={9} /> Veg</span>}
+                    {p.spiceLevel > 0 && <span className="sg-tag sg-tag-spicy"><Flame size={9} /></span>}
                   </div>
+                  {p.preparationTime > 0 && (
+                    <div style={{
+                      position: "absolute", bottom: 10, right: 10,
+                      background: "rgba(0,0,0,0.6)", borderRadius: 6,
+                      padding: "3px 8px", display: "flex", alignItems: "center", gap: 4,
+                    }}>
+                      <Clock size={10} color="rgba(255,255,255,0.8)" />
+                      <span style={{ fontSize: 10, color: "rgba(255,255,255,0.8)", fontWeight: 600 }}>{p.preparationTime} min</span>
+                    </div>
+                  )}
                 </div>
-                <div style={{ padding: 14 }}>
-                  <h3 style={{ fontSize: 15, fontWeight: 700, color: "#fff", marginBottom: 4 }}>{p.name}</h3>
-                  <p style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", lineHeight: 1.4, marginBottom: 12, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.description}</p>
+
+                {/* Content */}
+                <div style={{ padding: 16 }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--dark)", marginBottom: 5, lineHeight: 1.3 }}>{p.name}</h3>
+                  <p style={{
+                    fontSize: 12.5, color: "var(--gray-500)", lineHeight: 1.5, marginBottom: 14,
+                    display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+                  }}>{p.description}</p>
+
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 16, fontWeight: 800, color: "#D4AF37" }}>EGP {Number(p.price).toFixed(0)}</span>
+                    <div>
+                      {p.discountedPrice && Number(p.discountedPrice) < Number(p.price) ? (
+                        <>
+                          <span style={{ fontSize: 17, fontWeight: 800, color: "var(--primary)" }}>EGP {Number(p.discountedPrice).toFixed(0)}</span>
+                          <span style={{ fontSize: 12, color: "var(--gray-400)", textDecoration: "line-through", marginLeft: 6 }}>EGP {Number(p.price).toFixed(0)}</span>
+                        </>
+                      ) : (
+                        <span style={{ fontSize: 17, fontWeight: 800, color: "var(--dark)" }}>EGP {Number(p.price).toFixed(0)}</span>
+                      )}
+                    </div>
                     <button
                       onClick={() => addToCart(p)}
-                      style={{ background: adding === p.id ? "#22C55E" : "linear-gradient(135deg,#1A6FA8,#0FBCD4)", border: "none", borderRadius: 10, padding: "8px 16px", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "all 0.3s" }}
+                      className="sg-btn sg-btn-primary"
+                      style={{ padding: "8px 16px", fontSize: 13, borderRadius: 8 }}
                     >
-                      {adding === p.id ? "✓ Added!" : "+ Add"}
+                      {adding === p.id ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
                     </button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
     </div>
   );
 }
