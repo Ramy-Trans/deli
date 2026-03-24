@@ -141,7 +141,11 @@ export default function ProductDetailScreen() {
         <View style={styles.imageContainer}>
           {product.imageUrl ? (
             <Image
-              source={{ uri: `https://${process.env.EXPO_PUBLIC_DOMAIN}${product.imageUrl}` }}
+              source={{
+                uri: product.imageUrl.startsWith("http")
+                  ? product.imageUrl
+                  : `https://${process.env.EXPO_PUBLIC_DOMAIN}${product.imageUrl}`,
+              }}
               style={styles.productImage}
               contentFit="cover"
               transition={300}
