@@ -25,7 +25,7 @@ const HERO_SLIDES = [
   {
     title: "Authentic Seafood,\nDelivered Fresh",
     sub: "Premium seafood from Egypt's finest coastal kitchen, at your door in 30 minutes.",
-    img: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1800&fit=crop&auto=format&q=80",
+    img: "https://images.unsplash.com/photo-1534080564583-6be75777b70a?w=1800&fit=crop&auto=format&q=80",
     badge: "Signature Dishes",
   },
   {
@@ -37,7 +37,7 @@ const HERO_SLIDES = [
   {
     title: "Free Delivery\nAll This Week",
     sub: "Order above EGP 300 and get free delivery to your door. Limited time offer.",
-    img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=1800&fit=crop&auto=format&q=80",
+    img: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1800&fit=crop&auto=format&q=80",
     badge: "Limited Offer",
   },
 ];
