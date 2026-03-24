@@ -131,7 +131,7 @@ function generateLeafletHtml(opts: {
       + '<path d="M22 2C11 2 3 10 3 20c0 13 19 30 19 30S41 33 41 20C41 10 33 2 22 2Z" fill="' + OCEAN + '"/>'
       + '</g>'
       + '<circle cx="22" cy="20" r="10" fill="white" opacity="0.18"/>'
-      + '<text x="22" y="26" font-size="14" text-anchor="middle" fill="white">🍴</text>'
+      + '<path d="M18 24v-5h-1.5v-3.5c0-1.1.9-2 2-2h7c1.1 0 2 .9 2 2V19H26v5h-8zm2-5h4v-3.5h-4V19z" fill="white" transform="translate(0,0)"/>'
       + '</svg>',
     iconSize: [44, 52],
     iconAnchor: [22, 52],
@@ -152,7 +152,7 @@ function generateLeafletHtml(opts: {
         + '<path d="M22 2C11 2 3 10 3 20c0 13 19 30 19 30S41 33 41 20C41 10 33 2 22 2Z" fill="' + AQUA + '"/>'
         + '</g>'
         + '<circle cx="22" cy="20" r="10" fill="white" opacity="0.18"/>'
-        + '<text x="22" y="26" font-size="14" text-anchor="middle" fill="white">🏠</text>'
+        + '<path d="M22 11l-8 7h2v7h4v-4h4v4h4v-7h2l-8-7z" fill="white"/>'
         + '</svg>',
       iconSize: [44, 52],
       iconAnchor: [22, 52],
@@ -168,7 +168,7 @@ function generateLeafletHtml(opts: {
       + '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50" style="position:relative">'
       + '<filter id="sh3"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="rgba(0,0,0,0.5)"/></filter>'
       + '<circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3" filter="url(#sh3)"/>'
-      + '<text x="25" y="32" font-size="20" text-anchor="middle" fill="white">🏍</text>'
+      + '<path d="M16 30c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3-3-1.3-3-3zm12 0c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3-3-1.3-3-3zm-9-3l2-5h6l2 2h3l1 3H19zm5-5l-1-3h3l1 3h-3z" fill="white"/>'
       + '</svg></div>';
     var riderIcon = L.divIcon({ className:'', html: riderHtml, iconSize:[50,50], iconAnchor:[25,25] });
     riderMarker = L.marker([DRIVER_LAT, DRIVER_LNG], { icon: riderIcon, zIndexOffset: 1000 }).addTo(map);
@@ -230,7 +230,7 @@ function generateLeafletHtml(opts: {
             + '<div class="pulse-ring"></div>'
             + '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50" style="position:relative">'
             + '<circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3"/>'
-            + '<text x="25" y="32" font-size="20" text-anchor="middle" fill="white">🏍</text>'
+            + '<path d="M16 30c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3-3-1.3-3-3zm12 0c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3-3-1.3-3-3zm-9-3l2-5h6l2 2h3l1 3H19zm5-5l-1-3h3l1 3h-3z" fill="white"/>'
             + '</svg></div>';
           var rIcon = L.divIcon({ className:'', html: rHtml, iconSize:[50,50], iconAnchor:[25,25] });
           riderMarker = L.marker(pos, { icon: rIcon, zIndexOffset:1000 }).addTo(map);
