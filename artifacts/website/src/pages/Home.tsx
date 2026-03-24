@@ -5,9 +5,13 @@ import {
   Star, Clock, MapPin, Flame, Leaf, ChevronRight, ArrowRight,
   Fish, UtensilsCrossed, Droplets, Users, GlassWater, Cookie,
   Navigation, CheckCircle, Bike, Phone, ChefHat,
-  ShoppingBag, Store, HeartHandshake, Plus, Check,
+  ShoppingBag, Store, HeartHandshake, Plus, Check, ExternalLink,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
+import ProductModal from "@/components/ProductModal";
+
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=600&q=80&fit=crop";
 
 interface Category { id: number; name: string; }
 interface Product {
@@ -51,7 +55,7 @@ const REVIEWS = [
 ];
 
 const HOW_STEPS = [
-  { icon: Navigation, title: "Detect your location", desc: "We find your nearest branch automatically, or you choose one manually." },
+  { icon: Navigation, titleKey: "howStep1Title", descKey: "howStep1Desc", title: "Detect your location", desc: "We find your nearest branch automatically, or you choose one manually." },
   { icon: ShoppingBag, title: "Pick your favorites", desc: "Browse our full menu by category, search dishes, and add items to cart." },
   { icon: Bike, title: "Fast doorstep delivery", desc: "Your order is prepared fresh and delivered by our team in 20–45 minutes." },
 ];
@@ -91,8 +95,14 @@ function useInView(threshold = 0.15) {
   return { ref, visible };
 }
 
-export default function HomePage({ onAuthRequired }: { onAuthRequired: () => void }) {
+function imgSrc(url?: string) {
+  if (!url || url.trim() === "") return FALLBACK_IMG;
+  return url;
+}
+
+export default function HomePage({ onAuthRequired: _onAuthRequired }: { onAuthRequired: () => void }) {
   const { addItem } = useCart();
+  const { t, isRTL } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [featured, setFeatured] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,7 +110,8 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
   const [adding, setAdding] = useState<number | null>(null);
   const [nearestBranch, setNearestBranch] = useState<number | null>(null);
   const [locDetecting, setLocDetecting] = useState(false);
-  const intervalRef = useRef<any>(null);
+  const [modalProductId, setModalProductId] = useState<number | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const featView = useInView();
   const howView = useInView();
@@ -118,7 +129,7 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
     }).finally(() => setLoading(false));
 
     intervalRef.current = setInterval(() => setSlide((s) => (s + 1) % HERO_SLIDES.length), 6000);
-    return () => clearInterval(intervalRef.current);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, []);
 
   const detectLocation = useCallback(() => {
@@ -140,70 +151,51 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
     );
   }, []);
 
-  const addToCart = (product: Product) => {
+  const addToCart = (e: React.MouseEvent, product: Product) => {
+    e.stopPropagation();
     setAdding(product.id);
-    addItem({ productId: product.id, name: product.name, price: Number(product.price), quantity: 1, image: product.imageUrl });
+    addItem({ productId: product.id, name: product.name, price: Number(product.price), quantity: 1, image: imgSrc(product.imageUrl) });
     setTimeout(() => setAdding(null), 900);
   };
 
   const cur = HERO_SLIDES[slide];
+  const LOGO_SRC = `${import.meta.env.BASE_URL}logo.png`;
 
   return (
-    <div style={{ background: "#fff" }}>
+    <div style={{ background: "#fff", direction: isRTL ? "rtl" : "ltr" }}>
 
       {/* ─── HERO ─── */}
       <section style={{ position: "relative", height: "100vh", minHeight: 600, maxHeight: 800, overflow: "hidden" }}>
         {HERO_SLIDES.map((s, i) => (
-          <div
-            key={i}
-            style={{
-              position: "absolute", inset: 0,
-              backgroundImage: `url(${s.img})`,
-              backgroundSize: "cover", backgroundPosition: "center",
-              transition: "opacity 1.2s ease",
-              opacity: i === slide ? 1 : 0,
-            }}
-          />
+          <div key={i} style={{ position: "absolute", inset: 0, backgroundImage: `url(${s.img})`, backgroundSize: "cover", backgroundPosition: "center", transition: "opacity 1.2s ease", opacity: i === slide ? 1 : 0 }} />
         ))}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.45) 60%, rgba(0,0,0,0.15) 100%)" }} />
 
         <div style={{ position: "relative", zIndex: 2, height: "100%", display: "flex", alignItems: "center" }}>
           <div className="sg-container" style={{ padding: "0 24px", width: "100%" }}>
             <div style={{ maxWidth: 580 }}>
-              <motion.div
-                key={slide}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55 }}
-              >
+              <motion.div key={slide} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 6,
                   background: "var(--primary)", color: "#fff",
                   borderRadius: 6, padding: "5px 12px", fontSize: 11, fontWeight: 700,
-                  textTransform: "uppercase", letterSpacing: "0.8px",
-                  marginBottom: 20,
+                  textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: 20,
                 }}>
                   {cur.badge}
                 </span>
-                <h1 style={{
-                  fontSize: "clamp(2.2rem, 5vw, 3.8rem)", fontWeight: 900, color: "#fff",
-                  lineHeight: 1.08, letterSpacing: "-1px", marginBottom: 20,
-                  whiteSpace: "pre-line",
-                }}>
+                <h1 style={{ fontSize: "clamp(2.2rem, 5vw, 3.8rem)", fontWeight: 900, color: "#fff", lineHeight: 1.08, letterSpacing: "-1px", marginBottom: 20, whiteSpace: "pre-line" }}>
                   {cur.title}
                 </h1>
-                <p style={{ fontSize: 17, color: "rgba(255,255,255,0.8)", marginBottom: 36, lineHeight: 1.6, maxWidth: 460 }}>
-                  {cur.sub}
-                </p>
+                <p style={{ fontSize: 17, color: "rgba(255,255,255,0.8)", marginBottom: 36, lineHeight: 1.6, maxWidth: 460 }}>{cur.sub}</p>
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                   <Link href="/menu" style={{ textDecoration: "none" }}>
                     <button className="sg-btn sg-btn-primary" style={{ fontSize: 15, padding: "14px 28px" }}>
-                      Order Now <ArrowRight size={16} />
+                      {t("orderNow")} <ArrowRight size={16} />
                     </button>
                   </Link>
                   <Link href="/menu" style={{ textDecoration: "none" }}>
                     <button className="sg-btn sg-btn-outline-white" style={{ fontSize: 15, padding: "14px 28px" }}>
-                      View Menu
+                      {t("viewMenu")}
                     </button>
                   </Link>
                 </div>
@@ -217,7 +209,11 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
           {HERO_SLIDES.map((_, i) => (
             <button
               key={i}
-              onClick={() => { setSlide(i); clearInterval(intervalRef.current); intervalRef.current = setInterval(() => setSlide((s) => (s + 1) % HERO_SLIDES.length), 6000); }}
+              onClick={() => {
+                setSlide(i);
+                if (intervalRef.current) clearInterval(intervalRef.current);
+                intervalRef.current = setInterval(() => setSlide((s) => (s + 1) % HERO_SLIDES.length), 6000);
+              }}
               style={{
                 width: i === slide ? 28 : 8, height: 8, borderRadius: 4,
                 background: i === slide ? "var(--primary)" : "rgba(255,255,255,0.4)",
@@ -233,22 +229,20 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
         <div className="sg-container" style={{ padding: "0 24px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0 }}>
             {[
-              { icon: <Star size={18} fill="#F59E0B" color="#F59E0B" />, value: "4.9", label: "Average Rating" },
-              { icon: <Clock size={18} color="var(--primary)" />, value: "25–40 min", label: "Delivery Time" },
-              { icon: <Store size={18} color="var(--primary)" />, value: "3 Branches", label: "Across Cairo" },
-              { icon: <Users size={18} color="var(--primary)" />, value: "10,000+", label: "Happy Customers" },
+              { icon: <Star size={18} fill="#F59E0B" color="#F59E0B" />, value: "4.9", label: t("rating") },
+              { icon: <Clock size={18} color="var(--primary)" />, value: "25–40 min", label: t("deliveryTime") },
+              { icon: <Store size={18} color="var(--primary)" />, value: "3", label: t("branches") },
+              { icon: <Users size={18} color="var(--primary)" />, value: "10,000+", label: t("happyCustomers") },
             ].map((s, i) => (
               <div key={i} style={{
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 12,
                 padding: "20px 16px",
-                borderRight: i < 3 ? "1px solid var(--border)" : "none",
+                borderInlineEnd: i < 3 ? "1px solid var(--border)" : "none",
               }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {s.icon}
-                  <div>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: "var(--dark)", lineHeight: 1.1 }}>{s.value}</p>
-                    <p style={{ fontSize: 11, color: "var(--gray-500)", marginTop: 1 }}>{s.label}</p>
-                  </div>
+                {s.icon}
+                <div>
+                  <p style={{ fontSize: 15, fontWeight: 800, color: "var(--dark)", lineHeight: 1.1 }}>{s.value}</p>
+                  <p style={{ fontSize: 11, color: "var(--gray-500)", marginTop: 1 }}>{s.label}</p>
                 </div>
               </div>
             ))}
@@ -261,11 +255,11 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
         <div className="sg-container">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 28 }}>
             <div>
-              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>Browse by Category</p>
-              <h2 className="sg-section-title">What are you craving?</h2>
+              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>{t("browseByCategory")}</p>
+              <h2 className="sg-section-title">{t("whatCraving")}</h2>
             </div>
             <Link href="/menu" style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--primary)", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
-              See all <ChevronRight size={15} />
+              {t("seeAll")} <ChevronRight size={15} />
             </Link>
           </div>
 
@@ -289,7 +283,7 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                         border: "1.5px solid var(--border)",
                         transition: "all 0.2s",
                       }}
-                      whileHover={{ y: -3, boxShadow: "var(--shadow)", borderColor: "rgba(198,40,40,0.25)" }}
+                      whileHover={{ y: -3, boxShadow: "0 4px 16px rgba(11,126,164,0.12)", borderColor: "rgba(11,126,164,0.3)" }}
                     >
                       <div style={{
                         width: 44, height: 44, borderRadius: 12,
@@ -314,12 +308,12 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
         <div className="sg-container">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 28 }}>
             <div>
-              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>Featured</p>
-              <h2 className="sg-section-title">Chef's Picks</h2>
-              <p className="sg-section-sub" style={{ marginTop: 4 }}>Handpicked favorites from our kitchen</p>
+              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>{t("featured")}</p>
+              <h2 className="sg-section-title">{t("chefsPick")}</h2>
+              <p className="sg-section-sub" style={{ marginTop: 4 }}>{t("chefsPickSub")}</p>
             </div>
             <Link href="/menu" style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--primary)", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>
-              Full Menu <ChevronRight size={15} />
+              {t("fullMenu")} <ChevronRight size={15} />
             </Link>
           </div>
 
@@ -337,36 +331,27 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                   animate={featView.visible ? { opacity: 1, y: 0 } : {}}
                   transition={{ delay: idx * 0.07, duration: 0.4 }}
                   style={{ cursor: "pointer" }}
+                  onClick={() => setModalProductId(p.id)}
                 >
                   {/* Image */}
                   <div style={{ position: "relative", height: 190, background: "var(--gray-100)", overflow: "hidden" }}>
-                    {p.imageUrl ? (
-                      <img
-                        src={p.imageUrl} alt={p.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.4s" }}
-                        loading="lazy"
-                        onMouseEnter={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1.04)"; }}
-                        onMouseLeave={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1)"; }}
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                      />
-                    ) : (
-                      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Fish size={40} color="var(--gray-300)" />
-                      </div>
-                    )}
+                    <img
+                      src={imgSrc(p.imageUrl)}
+                      alt={p.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.4s" }}
+                      loading="lazy"
+                      onMouseEnter={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1.04)"; }}
+                      onMouseLeave={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1)"; }}
+                      onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMG; }}
+                    />
                     {/* Tags */}
-                    <div style={{ position: "absolute", top: 10, left: 10, display: "flex", gap: 4 }}>
-                      {p.isBestSeller && <span className="sg-tag sg-tag-best">Best Seller</span>}
-                      {p.isVegetarian && <span className="sg-tag sg-tag-veg"><Leaf size={9} /> Veg</span>}
-                      {p.spiceLevel > 0 && <span className="sg-tag sg-tag-spicy"><Flame size={9} /> Spicy</span>}
+                    <div style={{ position: "absolute", top: 10, insetInlineStart: 10, display: "flex", gap: 4 }}>
+                      {p.isBestSeller && <span className="sg-tag sg-tag-best">{t("bestSeller")}</span>}
+                      {p.isVegetarian && <span className="sg-tag sg-tag-veg"><Leaf size={9} /> {t("veg")}</span>}
+                      {p.spiceLevel > 0 && <span className="sg-tag sg-tag-spicy"><Flame size={9} /> {t("spicy")}</span>}
                     </div>
-                    {/* Prep time */}
                     {p.preparationTime > 0 && (
-                      <div style={{
-                        position: "absolute", bottom: 10, right: 10,
-                        background: "rgba(0,0,0,0.65)", borderRadius: 6,
-                        padding: "3px 8px", display: "flex", alignItems: "center", gap: 4,
-                      }}>
+                      <div style={{ position: "absolute", bottom: 10, insetInlineEnd: 10, background: "rgba(0,0,0,0.65)", borderRadius: 6, padding: "3px 8px", display: "flex", alignItems: "center", gap: 4 }}>
                         <Clock size={10} color="rgba(255,255,255,0.8)" />
                         <span style={{ fontSize: 10, color: "rgba(255,255,255,0.8)", fontWeight: 600 }}>{p.preparationTime} min</span>
                       </div>
@@ -376,27 +361,24 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                   {/* Content */}
                   <div style={{ padding: 16 }}>
                     <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--dark)", marginBottom: 5, lineHeight: 1.3 }}>{p.name}</h3>
-                    <p style={{
-                      fontSize: 12.5, color: "var(--gray-500)", lineHeight: 1.5, marginBottom: 14,
-                      display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-                    }}>{p.description}</p>
+                    <p style={{ fontSize: 12.5, color: "var(--gray-500)", lineHeight: 1.5, marginBottom: 14, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.description}</p>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div>
                         {p.discountedPrice && Number(p.discountedPrice) < Number(p.price) ? (
                           <>
                             <span style={{ fontSize: 17, fontWeight: 800, color: "var(--primary)" }}>EGP {Number(p.discountedPrice).toFixed(0)}</span>
-                            <span style={{ fontSize: 12, color: "var(--gray-400)", textDecoration: "line-through", marginLeft: 6 }}>EGP {Number(p.price).toFixed(0)}</span>
+                            <span style={{ fontSize: 12, color: "var(--gray-400)", textDecoration: "line-through", marginInlineStart: 6 }}>EGP {Number(p.price).toFixed(0)}</span>
                           </>
                         ) : (
                           <span style={{ fontSize: 17, fontWeight: 800, color: "var(--dark)" }}>EGP {Number(p.price).toFixed(0)}</span>
                         )}
                       </div>
                       <button
-                        onClick={() => addToCart(p)}
+                        onClick={(e) => addToCart(e, p)}
                         className="sg-btn sg-btn-primary"
                         style={{ padding: "8px 16px", fontSize: 13, borderRadius: 8 }}
                       >
-                        {adding === p.id ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
+                        {adding === p.id ? <><Check size={14} /> {t("added")}</> : <><Plus size={14} /> {t("addToCart")}</>}
                       </button>
                     </div>
                   </div>
@@ -411,9 +393,9 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
       <section style={{ background: "var(--primary-light)", padding: "72px 24px" }} ref={howView.ref}>
         <div className="sg-container">
           <div style={{ textAlign: "center", marginBottom: 48 }}>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8 }}>Simple Process</p>
-            <h2 className="sg-section-title">How It Works</h2>
-            <p className="sg-section-sub">Fresh food at your door in three easy steps</p>
+            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8 }}>{t("simpleProcess")}</p>
+            <h2 className="sg-section-title">{t("howItWorks")}</h2>
+            <p className="sg-section-sub">{t("freshFoodAtDoor")}</p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 32 }}>
             {HOW_STEPS.map((step, i) => (
@@ -428,15 +410,11 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                   width: 72, height: 72, borderRadius: 20,
                   background: "var(--primary)", margin: "0 auto 20px",
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  boxShadow: "0 8px 24px rgba(198,40,40,0.25)",
+                  boxShadow: "0 8px 24px rgba(11,126,164,0.3)",
                 }}>
                   <step.icon size={28} color="#fff" />
                 </div>
-                <div style={{
-                  display: "inline-flex", alignItems: "center", justifyContent: "center",
-                  width: 24, height: 24, background: "var(--dark)", borderRadius: "50%",
-                  fontSize: 11, fontWeight: 800, color: "#fff", marginBottom: 12,
-                }}>
+                <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, background: "var(--dark)", borderRadius: "50%", fontSize: 11, fontWeight: 800, color: "#fff", marginBottom: 12 }}>
                   {i + 1}
                 </div>
                 <h3 style={{ fontSize: 17, fontWeight: 700, color: "var(--dark)", marginBottom: 8 }}>{step.title}</h3>
@@ -452,28 +430,25 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
         <div className="sg-container">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16, marginBottom: 32 }}>
             <div>
-              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>Locations</p>
-              <h2 className="sg-section-title">Our Branches</h2>
-              <p className="sg-section-sub">Find the branch nearest to you</p>
+              <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>{t("locations")}</p>
+              <h2 className="sg-section-title">{t("ourBranches")}</h2>
+              <p className="sg-section-sub">{t("findNearest")}</p>
             </div>
             <button
               onClick={detectLocation}
               disabled={locDetecting}
               className="sg-btn"
-              style={{
-                background: "var(--dark)", color: "#fff",
-                padding: "10px 20px", fontSize: 13, borderRadius: 10,
-                opacity: locDetecting ? 0.7 : 1,
-              }}
+              style={{ background: "var(--dark)", color: "#fff", padding: "10px 20px", fontSize: 13, borderRadius: 10, opacity: locDetecting ? 0.7 : 1 }}
             >
               <Navigation size={15} />
-              {locDetecting ? "Detecting..." : "Detect My Location"}
+              {locDetecting ? t("detecting") : t("detectLocation")}
             </button>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20 }}>
             {BRANCHES.map((b, i) => {
               const isNearest = nearestBranch === b.id;
+              const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}`;
               return (
                 <motion.div
                   key={b.id}
@@ -483,22 +458,22 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                   style={{
                     background: "#fff",
                     border: `2px solid ${isNearest ? "var(--primary)" : "var(--border)"}`,
-                    borderRadius: 16, padding: 24,
-                    position: "relative",
-                    boxShadow: isNearest ? "0 4px 20px rgba(198,40,40,0.12)" : "var(--shadow-sm)",
+                    borderRadius: 16, padding: 24, position: "relative",
+                    boxShadow: isNearest ? "0 4px 20px rgba(11,126,164,0.14)" : "var(--shadow-sm)",
                     transition: "all 0.3s",
                   }}
                 >
                   {isNearest && (
                     <span style={{
-                      position: "absolute", top: -12, left: 20,
+                      position: "absolute", top: -12, insetInlineStart: 20,
                       background: "var(--primary)", color: "#fff",
                       borderRadius: 20, padding: "3px 12px", fontSize: 11, fontWeight: 700,
                       display: "flex", alignItems: "center", gap: 5,
                     }}>
-                      <Navigation size={10} /> Nearest Branch
+                      <Navigation size={10} /> {t("nearestBranch")}
                     </span>
                   )}
+
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 16 }}>
                     <div>
                       <h3 style={{ fontSize: 17, fontWeight: 800, color: "var(--dark)", marginBottom: 2 }}>{b.name}</h3>
@@ -508,11 +483,12 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                       <MapPin size={18} color="var(--primary)" />
                     </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 18 }}>
                     {[
                       { icon: MapPin, text: b.address },
                       { icon: Clock, text: b.hours },
-                      { icon: Bike, text: b.delivery },
+                      { icon: Bike, text: `Delivery: ${b.delivery}` },
                       { icon: Phone, text: b.phone },
                     ].map(({ icon: Icon, text }, j) => (
                       <div key={j} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -521,11 +497,31 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                       </div>
                     ))}
                   </div>
-                  <Link href="/menu" style={{ textDecoration: "none" }}>
-                    <button className="sg-btn sg-btn-primary" style={{ width: "100%", marginTop: 18, fontSize: 13, justifyContent: "center" }}>
-                      Order from this branch
-                    </button>
-                  </Link>
+
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <Link href="/menu" style={{ textDecoration: "none", flex: 1 }}>
+                      <button className="sg-btn sg-btn-primary" style={{ width: "100%", fontSize: 13, justifyContent: "center" }}>
+                        {t("orderFromBranch")}
+                      </button>
+                    </Link>
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        width: 42, height: 42, borderRadius: 10,
+                        background: "var(--gray-50)", border: "1px solid var(--border)",
+                        color: "var(--gray-500)", textDecoration: "none", flexShrink: 0,
+                        transition: "all 0.15s",
+                      }}
+                      title={t("viewOnMaps")}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--primary-light)"; (e.currentTarget as HTMLElement).style.color = "var(--primary)"; (e.currentTarget as HTMLElement).style.borderColor = "rgba(11,126,164,0.3)"; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--gray-50)"; (e.currentTarget as HTMLElement).style.color = "var(--gray-500)"; (e.currentTarget as HTMLElement).style.borderColor = "var(--border)"; }}
+                    >
+                      <ExternalLink size={16} />
+                    </a>
+                  </div>
                 </motion.div>
               );
             })}
@@ -535,50 +531,31 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
 
       {/* ─── DOWNLOAD APP ─── */}
       <section style={{ background: "var(--dark)", padding: "72px 24px", overflow: "hidden", position: "relative" }}>
-        <div style={{ position: "absolute", top: -60, right: -60, width: 300, height: 300, borderRadius: "50%", background: "rgba(198,40,40,0.08)" }} />
-        <div style={{ position: "absolute", bottom: -80, left: -40, width: 250, height: 250, borderRadius: "50%", background: "rgba(198,40,40,0.06)" }} />
-        <div className="sg-container" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 48, alignItems: "center", position: "relative" }}>
-          <div>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 10 }}>Mobile App</p>
-            <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 14, lineHeight: 1.2 }}>
-              Order anytime,<br />anywhere
-            </h2>
-            <p style={{ fontSize: 15, color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: 28, maxWidth: 420 }}>
-              Download the Sea Gull app for an even smoother experience — real-time order tracking, loyalty rewards, and exclusive app-only offers.
-            </p>
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              {["App Store", "Google Play"].map((store) => (
-                <button key={store} className="sg-btn" style={{
-                  background: "rgba(255,255,255,0.08)", color: "#fff",
-                  border: "1px solid rgba(255,255,255,0.15)", padding: "12px 20px",
-                  fontSize: 13, borderRadius: 10,
-                  transition: "all 0.2s",
-                }}
-                  onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.14)"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "rgba(255,255,255,0.08)"; }}
-                >
-                  <Phone size={15} /> {store}
-                </button>
-              ))}
-            </div>
+        <div style={{ position: "absolute", top: -60, insetInlineEnd: -60, width: 300, height: 300, borderRadius: "50%", background: "rgba(11,126,164,0.1)" }} />
+        <div style={{ position: "absolute", bottom: -80, insetInlineStart: -40, width: 250, height: 250, borderRadius: "50%", background: "rgba(11,126,164,0.07)" }} />
+        <div className="sg-container" style={{ position: "relative" }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 10 }}>{t("mobileApp")}</p>
+          <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 14, lineHeight: 1.2 }}>
+            {t("orderAnywhere")}
+          </h2>
+          <p style={{ fontSize: 15, color: "rgba(255,255,255,0.6)", lineHeight: 1.6, marginBottom: 28, maxWidth: 420 }}>
+            {t("mobileAppSub")}
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 28 }}>
+            {[t("appStore"), t("googlePlay")].map((store) => (
+              <button key={store} className="sg-btn" style={{ background: "rgba(255,255,255,0.08)", color: "#fff", border: "1px solid rgba(255,255,255,0.15)", padding: "12px 20px", fontSize: 13, borderRadius: 10 }}>
+                <Phone size={15} /> {store}
+              </button>
+            ))}
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }} className="hide-mobile">
-            {["Real-time tracking", "Loyalty points", "Exclusive deals", "Easy reordering"].map((feat, i) => (
+          <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+            {[t("realTimeTracking"), t("loyaltyPoints"), t("exclusiveDeals"), t("easyReordering")].map((feat, i) => (
               <div key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <CheckCircle size={14} color="var(--primary)" />
-                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap" }}>{feat}</span>
+                <span style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>{feat}</span>
               </div>
-            )).slice(0, 0)}
+            ))}
           </div>
-        </div>
-        {/* Feature list below on its own row */}
-        <div className="sg-container" style={{ display: "flex", gap: 24, flexWrap: "wrap", marginTop: 28, position: "relative" }}>
-          {["Real-time tracking", "Loyalty points", "Exclusive deals", "Easy reordering"].map((feat, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <CheckCircle size={14} color="var(--primary)" />
-              <span style={{ fontSize: 13, color: "rgba(255,255,255,0.55)" }}>{feat}</span>
-            </div>
-          ))}
         </div>
       </section>
 
@@ -586,8 +563,8 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
       <section style={{ background: "var(--bg-alt)", padding: "72px 24px" }} ref={reviewView.ref}>
         <div className="sg-container">
           <div style={{ textAlign: "center", marginBottom: 44 }}>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8 }}>Testimonials</p>
-            <h2 className="sg-section-title">What our customers say</h2>
+            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 8 }}>{t("testimonials")}</p>
+            <h2 className="sg-section-title">{t("whatCustomersSay")}</h2>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
             {REVIEWS.map((r, i) => (
@@ -596,24 +573,14 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
                 initial={reviewView.visible ? { opacity: 0, y: 20 } : {}}
                 animate={reviewView.visible ? { opacity: 1, y: 0 } : {}}
                 transition={{ delay: i * 0.1, duration: 0.4 }}
-                style={{
-                  background: "#fff", borderRadius: 16, padding: 24,
-                  border: "1px solid var(--border)",
-                  boxShadow: "var(--shadow-sm)",
-                }}
+                style={{ background: "#fff", borderRadius: 16, padding: 24, border: "1px solid var(--border)", boxShadow: "var(--shadow-sm)" }}
               >
-                {/* Stars */}
                 <div style={{ display: "flex", gap: 3, marginBottom: 14 }}>
                   {[...Array(r.rating)].map((_, j) => <Star key={j} size={14} fill="#F59E0B" color="#F59E0B" />)}
                 </div>
                 <p style={{ fontSize: 14, color: "var(--gray-700)", lineHeight: 1.6, marginBottom: 18 }}>"{r.text}"</p>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{
-                    width: 40, height: 40, borderRadius: "50%",
-                    background: "var(--primary)", color: "#fff",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 13, fontWeight: 800,
-                  }}>
+                  <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--primary)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>
                     {r.avatar}
                   </div>
                   <div>
@@ -631,18 +598,14 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
       <section style={{ background: "var(--primary)", padding: "60px 24px", textAlign: "center" }}>
         <div className="sg-container" style={{ maxWidth: 640 }}>
           <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.2rem)", fontWeight: 900, color: "#fff", marginBottom: 12, letterSpacing: "-0.5px" }}>
-            Ready to experience Sea Gull?
+            {t("readyToExperience")}
           </h2>
           <p style={{ color: "rgba(255,255,255,0.75)", fontSize: 16, marginBottom: 28, lineHeight: 1.5 }}>
-            Join over 10,000 satisfied customers. Fresh seafood delivered to your door.
+            {t("ctaSub")}
           </p>
           <Link href="/menu" style={{ textDecoration: "none" }}>
-            <button className="sg-btn" style={{
-              background: "#fff", color: "var(--primary)",
-              fontSize: 15, padding: "14px 32px", fontWeight: 700,
-              borderRadius: 10, boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-            }}>
-              Order Now <ArrowRight size={16} />
+            <button className="sg-btn" style={{ background: "#fff", color: "var(--primary)", fontSize: 15, padding: "14px 32px", fontWeight: 700, borderRadius: 10, boxShadow: "0 4px 20px rgba(0,0,0,0.15)" }}>
+              {t("orderNow")} <ArrowRight size={16} />
             </button>
           </Link>
         </div>
@@ -652,18 +615,16 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
       <footer style={{ background: "var(--dark)", padding: "52px 24px 32px" }}>
         <div className="sg-container">
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 40, marginBottom: 40 }}>
-            {/* Brand */}
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 9, background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#fff", fontSize: 14 }}>SG</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                <img src={LOGO_SRC} alt="Sea Gull" style={{ height: 44, width: "auto", borderRadius: "50%", objectFit: "contain" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
                 <span style={{ fontSize: 16, fontWeight: 800, color: "#fff" }}>Sea Gull Restaurant</span>
               </div>
               <p style={{ fontSize: 13, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, maxWidth: 260 }}>
-                Premium seafood experience since 2010. Freshly caught, expertly prepared, and delivered to your door.
+                {t("tagline")}
               </p>
             </div>
 
-            {/* Links */}
             {[
               { title: "Menu", links: ["Seafood", "Grilled", "Salads", "Desserts", "Beverages"] },
               { title: "Company", links: ["About Us", "Careers", "Blog", "Press"] },
@@ -685,17 +646,21 @@ export default function HomePage({ onAuthRequired }: { onAuthRequired: () => voi
             ))}
           </div>
 
-          {/* Bottom bar */}
           <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
-            <p style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>© 2025 Sea Gull Restaurant. All rights reserved.</p>
+            <p style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>© 2025 Sea Gull Restaurant. {t("allRightsReserved")}</p>
             <div style={{ display: "flex", gap: 16 }}>
-              {["Privacy", "Terms", "Cookies"].map((t) => (
-                <a key={t} href="#" style={{ fontSize: 12, color: "rgba(255,255,255,0.3)", textDecoration: "none" }}>{t}</a>
+              {[t("privacy"), t("terms"), t("cookies")].map((item) => (
+                <a key={item} href="#" style={{ fontSize: 12, color: "rgba(255,255,255,0.3)", textDecoration: "none" }}>{item}</a>
               ))}
             </div>
           </div>
         </div>
       </footer>
+
+      {/* Product Detail Modal */}
+      {modalProductId !== null && (
+        <ProductModal productId={modalProductId} onClose={() => setModalProductId(null)} />
+      )}
     </div>
   );
 }

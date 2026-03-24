@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 
 @custom-variant dark (&:is(.dark *));
 
@@ -28,13 +29,16 @@
 }
 
 :root {
-  --primary: #C62828;
-  --primary-hover: #B71C1C;
-  --primary-light: #FEF2F2;
-  --primary-mid: rgba(198,40,40,0.1);
-  --dark: #1A1A1A;
-  --gray-900: #111827;
+  /* Sea Gull brand — teal-navy matching the logo */
+  --primary: #0B7EA4;
+  --primary-hover: #0968891;
+  --primary-light: #E0F4FA;
+  --primary-mid: rgba(11,126,164,0.12);
+  --dark: #0D2D44;          /* navy matching logo background */
+  --dark-2: #1A1A1A;
+  --gray-900: #0D2D44;
   --gray-700: #374151;
+  --gray-600: #4B5563;
   --gray-500: #6B7280;
   --gray-400: #9CA3AF;
   --gray-300: #D1D5DB;
@@ -43,22 +47,14 @@
   --gray-50: #F9FAFB;
   --white: #FFFFFF;
   --bg: #FFFFFF;
-  --bg-alt: #F9F7F5;
-  --border: #E5E7EB;
+  --bg-alt: #F0F7FA;         /* very light teal-tinted background */
+  --border: #E2EDF2;
   --success: #16A34A;
   --warning: #D97706;
   --radius: 12px;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
-  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 6px 20px rgba(0,0,0,0.06);
-  --shadow-lg: 0 4px 8px rgba(0,0,0,0.06), 0 20px 48px rgba(0,0,0,0.1);
-}
-
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff2') format('woff2');
+  --shadow-sm: 0 1px 2px rgba(13,45,68,0.06);
+  --shadow: 0 1px 3px rgba(13,45,68,0.08), 0 6px 20px rgba(13,45,68,0.07);
+  --shadow-lg: 0 4px 8px rgba(13,45,68,0.07), 0 20px 48px rgba(13,45,68,0.12);
 }
 
 @layer base {
@@ -67,12 +63,16 @@
   body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--bg);
-    color: var(--dark);
+    color: var(--dark-2);
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  ::selection { background: rgba(198,40,40,0.15); }
+  [dir="rtl"] body,
+  [dir="rtl"] {
+    font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+  }
+  ::selection { background: rgba(11,126,164,0.15); }
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
@@ -101,17 +101,20 @@
   background: var(--primary);
   color: #fff;
 }
-.sg-btn-primary:hover { background: var(--primary-hover); box-shadow: 0 4px 16px rgba(198,40,40,0.3); }
+.sg-btn-primary:hover {
+  background: #096789;
+  box-shadow: 0 4px 16px rgba(11,126,164,0.3);
+}
 
 .sg-btn-dark {
   background: var(--dark);
   color: #fff;
 }
-.sg-btn-dark:hover { background: #2d2d2d; }
+.sg-btn-dark:hover { background: #112840; }
 
 .sg-btn-outline {
   background: transparent;
-  color: var(--dark);
+  color: var(--dark-2);
   border: 1.5px solid var(--border);
 }
 .sg-btn-outline:hover { border-color: var(--gray-400); background: var(--gray-50); }
@@ -119,7 +122,7 @@
 .sg-btn-outline-white {
   background: rgba(255,255,255,0.1);
   color: #fff;
-  border: 1.5px solid rgba(255,255,255,0.3);
+  border: 1.5px solid rgba(255,255,255,0.35);
   backdrop-filter: blur(8px);
 }
 .sg-btn-outline-white:hover { background: rgba(255,255,255,0.2); }
@@ -129,7 +132,7 @@
   color: var(--gray-500);
   border: none;
 }
-.sg-btn-ghost:hover { background: var(--gray-100); color: var(--dark); }
+.sg-btn-ghost:hover { background: var(--gray-100); color: var(--dark-2); }
 
 /* ---- Cards ---- */
 .sg-card {
@@ -149,7 +152,7 @@
   background: var(--gray-50);
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  color: var(--dark);
+  color: var(--dark-2);
   padding: 12px 14px;
   font-size: 14px;
   width: 100%;
@@ -159,14 +162,14 @@
 }
 .sg-input:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(198,40,40,0.1);
+  box-shadow: 0 0 0 3px rgba(11,126,164,0.12);
   background: var(--white);
 }
 .sg-input::placeholder { color: var(--gray-400); }
 .sg-input-wrap { position: relative; width: 100%; }
-.sg-input-wrap .sg-input { padding-left: 40px; }
+.sg-input-wrap .sg-input { padding-inline-start: 40px; }
 .sg-input-wrap .icon {
-  position: absolute; left: 13px; top: 50%;
+  position: absolute; inset-inline-start: 13px; top: 50%;
   transform: translateY(-50%);
   color: var(--gray-400); pointer-events: none;
 }
@@ -178,7 +181,7 @@
   font-size: 11px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.5px;
 }
-.sg-badge-red { background: var(--primary-light); color: var(--primary); }
+.sg-badge-primary { background: var(--primary-light); color: var(--primary); }
 .sg-badge-green { background: #F0FDF4; color: #16A34A; }
 .sg-badge-amber { background: #FFFBEB; color: #D97706; }
 .sg-badge-blue { background: #EFF6FF; color: #2563EB; }
@@ -201,14 +204,16 @@
 
 @keyframes sg-spin { to { transform: rotate(360deg); } }
 
-/* ---- Fade in animations ---- */
-.sg-fade-up {
-  animation: sg-fadeUp 0.6s cubic-bezier(0.22,1,0.36,1) both;
+/* ---- Tags ---- */
+.sg-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 6px;
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.4px;
 }
-@keyframes sg-fadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.sg-tag-veg { background: #F0FDF4; color: #16A34A; }
+.sg-tag-spicy { background: #FFF7ED; color: #EA580C; }
+.sg-tag-best { background: var(--primary-light); color: var(--primary); }
 
 /* ---- Skeleton ---- */
 .sg-skeleton {
@@ -234,17 +239,6 @@
 }
 .sg-container { max-width: 1200px; margin: 0 auto; }
 .sg-page-content { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
-
-/* ---- Tag / label overlays ---- */
-.sg-tag {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 3px 8px; border-radius: 6px;
-  font-size: 10px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.4px;
-}
-.sg-tag-veg { background: #F0FDF4; color: #16A34A; }
-.sg-tag-spicy { background: #FFF7ED; color: #EA580C; }
-.sg-tag-best { background: var(--primary-light); color: var(--primary); }
 
 /* ---- Mobile ---- */
 @media (max-width: 768px) {

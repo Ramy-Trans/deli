@@ -79,7 +79,7 @@ export default function AuthModal({ onClose }: AuthModalProps) {
         {/* Error */}
         {error && (
           <div style={{
-            background: "#FEF2F2", border: "1px solid rgba(198,40,40,0.2)",
+            background: "#FEF2F2", border: "1px solid rgba(11,126,164,0.2)",
             borderRadius: 10, padding: "10px 14px",
             color: "var(--primary)", fontSize: 13, marginBottom: 20,
             display: "flex", alignItems: "center", gap: 8,

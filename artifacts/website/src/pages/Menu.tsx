@@ -5,6 +5,10 @@ import {
   HeartHandshake, Plus, Check, Clock, SlidersHorizontal,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
+import ProductModal from "@/components/ProductModal";
+
+const FALLBACK_IMG = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=600&q=80&fit=crop";
 
 interface Category { id: number; name: string; }
 interface Product {
@@ -28,8 +32,14 @@ function getCatIcon(name: string) {
   return UtensilsCrossed;
 }
 
+function imgSrc(url?: string) {
+  if (!url || url.trim() === "") return FALLBACK_IMG;
+  return url;
+}
+
 export default function MenuPage() {
   const { addItem } = useCart();
+  const { t, isRTL } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +50,7 @@ export default function MenuPage() {
   });
   const [vegOnly, setVegOnly] = useState(false);
   const [adding, setAdding] = useState<number | null>(null);
+  const [modalProductId, setModalProductId] = useState<number | null>(null);
 
   useEffect(() => {
     fetch("/api/categories").then((r) => r.json()).then(setCategories).catch(() => {});
@@ -47,7 +58,7 @@ export default function MenuPage() {
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
-    let url = "/api/products?limit=100";
+    let url = "/api/products?limit=200";
     if (selectedCat) url += `&categoryId=${selectedCat}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
     try {
@@ -58,25 +69,29 @@ export default function MenuPage() {
   }, [selectedCat, search]);
 
   useEffect(() => {
-    const t = setTimeout(loadProducts, search ? 400 : 0);
-    return () => clearTimeout(t);
+    const timer = setTimeout(loadProducts, search ? 400 : 0);
+    return () => clearTimeout(timer);
   }, [loadProducts]);
 
   const filtered = vegOnly ? products.filter((p) => p.isVegetarian) : products;
 
-  const addToCart = (p: Product) => {
+  const handleAddToCart = (e: React.MouseEvent, p: Product) => {
+    e.stopPropagation();
     setAdding(p.id);
-    addItem({ productId: p.id, name: p.name, price: Number(p.price), quantity: 1, image: p.imageUrl });
+    addItem({ productId: p.id, name: p.name, price: Number(p.price), quantity: 1, image: imgSrc(p.imageUrl) });
     setTimeout(() => setAdding(null), 900);
   };
 
   return (
-    <div style={{ background: "#fff", minHeight: "100vh" }}>
+    <div style={{ background: "#fff", minHeight: "100vh", direction: isRTL ? "rtl" : "ltr" }}>
+
       {/* Page header */}
       <div style={{ background: "var(--dark)", padding: "40px 24px 32px" }}>
         <div className="sg-container">
-          <h1 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 6 }}>Our Menu</h1>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15 }}>Fresh from the sea, prepared with love</p>
+          <h1 style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", fontWeight: 900, color: "#fff", letterSpacing: "-0.5px", marginBottom: 6 }}>
+            {t("ourMenu")}
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 15 }}>{t("freshFromSea")}</p>
         </div>
       </div>
 
@@ -91,16 +106,16 @@ export default function MenuPage() {
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             {/* Search */}
             <div style={{ position: "relative", flex: "1 1 220px", minWidth: 200 }}>
-              <Search size={15} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--gray-400)" }} />
+              <Search size={15} style={{ position: "absolute", insetInlineStart: 12, top: "50%", transform: "translateY(-50%)", color: "var(--gray-400)" }} />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search dishes..."
+                placeholder={t("searchDishes")}
                 className="sg-input"
-                style={{ paddingLeft: 38, paddingRight: search ? 36 : 14 }}
+                style={{ paddingInlineStart: 38, paddingInlineEnd: search ? 36 : 14 }}
               />
               {search && (
-                <button onClick={() => setSearch("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--gray-400)", display: "flex", alignItems: "center" }}>
+                <button onClick={() => setSearch("")} style={{ position: "absolute", insetInlineEnd: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--gray-400)", display: "flex", alignItems: "center" }}>
                   <X size={14} />
                 </button>
               )}
@@ -117,7 +132,7 @@ export default function MenuPage() {
                 fontWeight: 600,
               }}
             >
-              <Leaf size={14} /> Vegetarian
+              <Leaf size={14} /> {t("vegetarian")}
             </button>
           </div>
         </div>
@@ -126,7 +141,7 @@ export default function MenuPage() {
       <div className="sg-page-content">
         {/* Category tabs */}
         <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 28 }}>
-          {[{ id: null, name: "All Items" }, ...categories].map((cat) => {
+          {[{ id: null, name: t("allItems") }, ...categories].map((cat) => {
             const active = cat.id === selectedCat || (cat.id === null && selectedCat === null);
             const Icon = cat.id ? getCatIcon(cat.name) : SlidersHorizontal;
             return (
@@ -153,7 +168,7 @@ export default function MenuPage() {
         {/* Count */}
         {!loading && (
           <p style={{ color: "var(--gray-400)", fontSize: 13, marginBottom: 20 }}>
-            {filtered.length} item{filtered.length !== 1 ? "s" : ""}
+            {filtered.length} {filtered.length !== 1 ? "items" : "item"}
           </p>
         )}
 
@@ -167,38 +182,38 @@ export default function MenuPage() {
             <div style={{ width: 72, height: 72, borderRadius: "50%", background: "var(--gray-100)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
               <UtensilsCrossed size={28} color="var(--gray-300)" />
             </div>
-            <p style={{ color: "var(--gray-700)", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>No dishes found</p>
-            <p style={{ color: "var(--gray-400)", fontSize: 13 }}>Try a different category or search term</p>
+            <p style={{ color: "var(--gray-700)", fontSize: 16, fontWeight: 600, marginBottom: 6 }}>{t("noItemsFound")}</p>
+            <p style={{ color: "var(--gray-400)", fontSize: 13 }}>{t("noItemsFoundSub")}</p>
           </div>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
             {filtered.map((p) => (
-              <div key={p.id} className="sg-card" style={{ cursor: "default" }}>
+              <div
+                key={p.id}
+                className="sg-card"
+                style={{ cursor: "pointer" }}
+                onClick={() => setModalProductId(p.id)}
+              >
                 {/* Image */}
                 <div style={{ position: "relative", height: 190, background: "var(--gray-100)", overflow: "hidden" }}>
-                  {p.imageUrl ? (
-                    <img
-                      src={p.imageUrl} alt={p.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.35s" }}
-                      loading="lazy"
-                      onMouseEnter={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1.04)"; }}
-                      onMouseLeave={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1)"; }}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                    />
-                  ) : (
-                    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Fish size={40} color="var(--gray-300)" />
-                    </div>
-                  )}
-                  {/* Overlays */}
-                  <div style={{ position: "absolute", top: 10, left: 10, display: "flex", gap: 4 }}>
-                    {p.isBestSeller && <span className="sg-tag sg-tag-best">Best Seller</span>}
-                    {p.isVegetarian && <span className="sg-tag sg-tag-veg"><Leaf size={9} /> Veg</span>}
-                    {p.spiceLevel > 0 && <span className="sg-tag sg-tag-spicy"><Flame size={9} /></span>}
+                  <img
+                    src={imgSrc(p.imageUrl)}
+                    alt={p.name}
+                    style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.35s" }}
+                    loading="lazy"
+                    onMouseEnter={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1.04)"; }}
+                    onMouseLeave={(e) => { (e.target as HTMLImageElement).style.transform = "scale(1)"; }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK_IMG; }}
+                  />
+                  {/* Tags */}
+                  <div style={{ position: "absolute", top: 10, insetInlineStart: 10, display: "flex", gap: 4 }}>
+                    {p.isBestSeller && <span className="sg-tag sg-tag-best">{t("bestSeller")}</span>}
+                    {p.isVegetarian && <span className="sg-tag sg-tag-veg"><Leaf size={9} /> {t("veg")}</span>}
+                    {p.spiceLevel > 0 && <span className="sg-tag sg-tag-spicy"><Flame size={9} /> {t("spicy")}</span>}
                   </div>
                   {p.preparationTime > 0 && (
                     <div style={{
-                      position: "absolute", bottom: 10, right: 10,
+                      position: "absolute", bottom: 10, insetInlineEnd: 10,
                       background: "rgba(0,0,0,0.6)", borderRadius: 6,
                       padding: "3px 8px", display: "flex", alignItems: "center", gap: 4,
                     }}>
@@ -221,18 +236,18 @@ export default function MenuPage() {
                       {p.discountedPrice && Number(p.discountedPrice) < Number(p.price) ? (
                         <>
                           <span style={{ fontSize: 17, fontWeight: 800, color: "var(--primary)" }}>EGP {Number(p.discountedPrice).toFixed(0)}</span>
-                          <span style={{ fontSize: 12, color: "var(--gray-400)", textDecoration: "line-through", marginLeft: 6 }}>EGP {Number(p.price).toFixed(0)}</span>
+                          <span style={{ fontSize: 12, color: "var(--gray-400)", textDecoration: "line-through", marginInlineStart: 6 }}>EGP {Number(p.price).toFixed(0)}</span>
                         </>
                       ) : (
                         <span style={{ fontSize: 17, fontWeight: 800, color: "var(--dark)" }}>EGP {Number(p.price).toFixed(0)}</span>
                       )}
                     </div>
                     <button
-                      onClick={() => addToCart(p)}
+                      onClick={(e) => handleAddToCart(e, p)}
                       className="sg-btn sg-btn-primary"
                       style={{ padding: "8px 16px", fontSize: 13, borderRadius: 8 }}
                     >
-                      {adding === p.id ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
+                      {adding === p.id ? <><Check size={14} /> {t("added")}</> : <><Plus size={14} /> {t("addToCart")}</>}
                     </button>
                   </div>
                 </div>
@@ -241,6 +256,11 @@ export default function MenuPage() {
           </div>
         )}
       </div>
+
+      {/* Product Detail Modal */}
+      {modalProductId !== null && (
+        <ProductModal productId={modalProductId} onClose={() => setModalProductId(null)} />
+      )}
     </div>
   );
 }

@@ -128,7 +128,7 @@ export default function CheckoutPage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 20, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {error && (
-              <div style={{ background: "var(--primary-light)", border: "1px solid rgba(198,40,40,0.2)", borderRadius: 12, padding: "12px 16px", color: "var(--primary)", fontSize: 13 }}>
+              <div style={{ background: "var(--primary-light)", border: "1px solid rgba(11,126,164,0.2)", borderRadius: 12, padding: "12px 16px", color: "var(--primary)", fontSize: 13 }}>
                 {error}
               </div>
             )}

@@ -118,7 +118,7 @@ export default function CartDrawer({ onClose, onAuthRequired }: CartDrawerProps)
                     <img
                       src={item.image} alt={item.name}
                       style={{ width: 60, height: 60, borderRadius: 10, objectFit: "cover", flexShrink: 0 }}
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                      onError={(e) => { (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1560717845-968823efbee1?w=120&q=80&fit=crop"; }}
                     />
                   ) : (
                     <div style={{ width: 60, height: 60, borderRadius: 10, background: "var(--gray-100)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>

@@ -3,6 +3,7 @@ import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 import Navbar from "@/components/Navbar";
 import AuthModal from "@/components/AuthModal";
 import CartDrawer from "@/components/CartDrawer";
@@ -21,32 +22,34 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CartProvider>
-          <WouterRouter base={BASE}>
-            <Navbar onAuthClick={() => setShowAuth(true)} onCartClick={() => setShowCart(true)} />
+      <LanguageProvider>
+        <AuthProvider>
+          <CartProvider>
+            <WouterRouter base={BASE}>
+              <Navbar onAuthClick={() => setShowAuth(true)} onCartClick={() => setShowCart(true)} />
 
-            <Switch>
-              <Route path="/" component={() => <HomePage onAuthRequired={() => setShowAuth(true)} />} />
-              <Route path="/menu" component={MenuPage} />
-              <Route path="/checkout" component={CheckoutPage} />
-              <Route path="/orders" component={() => <OrdersPage onAuthRequired={() => setShowAuth(true)} />} />
-              <Route path="/orders/:id" component={OrderDetailPage} />
-              <Route component={() => (
-                <div style={{ textAlign: "center", padding: "100px 24px", minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                  <p style={{ fontSize: 72, fontWeight: 900, color: "var(--gray-100)", marginBottom: 8 }}>404</p>
-                  <p style={{ color: "var(--dark)", fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Page not found</p>
-                  <p style={{ color: "var(--gray-400)", fontSize: 14, marginBottom: 24 }}>The page you're looking for doesn't exist.</p>
-                  <a href="/" className="sg-btn sg-btn-primary" style={{ textDecoration: "none", padding: "12px 28px" }}>Go Home</a>
-                </div>
-              )} />
-            </Switch>
+              <Switch>
+                <Route path="/" component={() => <HomePage onAuthRequired={() => setShowAuth(true)} />} />
+                <Route path="/menu" component={MenuPage} />
+                <Route path="/checkout" component={CheckoutPage} />
+                <Route path="/orders" component={() => <OrdersPage onAuthRequired={() => setShowAuth(true)} />} />
+                <Route path="/orders/:id" component={OrderDetailPage} />
+                <Route component={() => (
+                  <div style={{ textAlign: "center", padding: "100px 24px", minHeight: "60vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                    <p style={{ fontSize: 72, fontWeight: 900, color: "var(--gray-100)", marginBottom: 8 }}>404</p>
+                    <p style={{ color: "var(--dark)", fontSize: 18, fontWeight: 700, marginBottom: 8 }}>Page not found</p>
+                    <p style={{ color: "var(--gray-400)", fontSize: 14, marginBottom: 24 }}>The page you're looking for doesn't exist.</p>
+                    <a href="/" className="sg-btn sg-btn-primary" style={{ textDecoration: "none", padding: "12px 28px" }}>Go Home</a>
+                  </div>
+                )} />
+              </Switch>
 
-            {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
-            {showCart && <CartDrawer onClose={() => setShowCart(false)} onAuthRequired={() => { setShowCart(false); setShowAuth(true); }} />}
-          </WouterRouter>
-        </CartProvider>
-      </AuthProvider>
+              {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
+              {showCart && <CartDrawer onClose={() => setShowCart(false)} onAuthRequired={() => { setShowCart(false); setShowAuth(true); }} />}
+            </WouterRouter>
+          </CartProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }
