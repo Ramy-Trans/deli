@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCreateOrder, useValidateCoupon } from "@workspace/api-client-react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const API_URL = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
 
@@ -66,27 +67,49 @@ export default function CheckoutScreen() {
     autoDetectNearestBranch();
   }, []);
 
+  const detectNearestBranch = async (latitude: number, longitude: number) => {
+    const res = await fetch(
+      `${API_URL}/api/branches/nearest?userLat=${latitude}&userLng=${longitude}`
+    );
+    if (!res.ok) return;
+    const nearest = await res.json();
+    if (nearest?.id) {
+      setBranchId(nearest.id);
+      setNearestBranchName(nearest.name);
+    }
+  };
+
   const autoDetectNearestBranch = async () => {
     if (Platform.OS === "web") return;
+    setBranchDetecting(true);
     try {
-      setBranchDetecting(true);
+      // 1. Try fresh GPS first
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const { latitude, longitude } = loc.coords;
-      setUserLat(latitude);
-      setUserLng(longitude);
-
-      const res = await fetch(
-        `${API_URL}/api/branches/nearest?userLat=${latitude}&userLng=${longitude}`
-      );
-      if (!res.ok) return;
-      const nearest = await res.json();
-      if (nearest?.id) {
-        setBranchId(nearest.id);
-        setNearestBranchName(nearest.name);
+      if (status === "granted") {
+        try {
+          const loc = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+          const { latitude, longitude } = loc.coords;
+          setUserLat(latitude);
+          setUserLng(longitude);
+          await detectNearestBranch(latitude, longitude);
+          return;
+        } catch {
+          // GPS failed — fall through to saved location
+        }
+      }
+      // 2. Fall back to the delivery location saved from the map picker
+      const savedLat = await AsyncStorage.getItem("@delivery_lat");
+      const savedLng = await AsyncStorage.getItem("@delivery_lng");
+      if (savedLat && savedLng) {
+        const lat = parseFloat(savedLat);
+        const lng = parseFloat(savedLng);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          setUserLat(lat);
+          setUserLng(lng);
+          await detectNearestBranch(lat, lng);
+        }
       }
     } catch {
     } finally {
