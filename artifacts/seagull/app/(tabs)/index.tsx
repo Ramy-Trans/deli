@@ -124,6 +124,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
   const { addItem, setBranchId } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
   const scale = useSharedValue(1);
+  const [imgError, setImgError] = useState(false);
 
   const animStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -163,7 +164,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
         style={[styles.productCard, { backgroundColor: colors.surface }]}
       >
         <View style={styles.productImageContainer}>
-          {product.imageUrl ? (
+          {product.imageUrl && !imgError ? (
             <Image
               source={{
                 uri: product.imageUrl.startsWith("http")
@@ -175,6 +176,7 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
               transition={200}
               cachePolicy="memory-disk"
               priority="normal"
+              onError={() => setImgError(true)}
             />
           ) : (
             <LinearGradient
@@ -687,8 +689,8 @@ const styles = StyleSheet.create({
   },
   heroBgIcon: {
     position: "absolute",
-    right: -10,
-    bottom: -10,
+    right: 10,
+    bottom: 10,
   },
   dotsContainer: {
     flexDirection: "row",

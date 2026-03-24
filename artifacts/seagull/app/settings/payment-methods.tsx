@@ -13,7 +13,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 
 interface PaymentCard {
   id: string;
-  type: "visa" | "mastercard" | "meeza";
+  type: "visa";
   last4: string;
   expiry: string;
   holder: string;
@@ -22,27 +22,21 @@ interface PaymentCard {
 
 const DEMO_CARDS: PaymentCard[] = [
   { id: "1", type: "visa", last4: "4242", expiry: "12/27", holder: "Ahmed Mohamed", isDefault: true },
-  { id: "2", type: "meeza", last4: "7891", expiry: "09/26", holder: "Ahmed Mohamed", isDefault: false },
 ];
 
 const CARD_COLORS: Record<string, string[]> = {
   visa: ["#1A6FA8", "#0D4F7C"],
-  mastercard: ["#EB001B", "#8B0000"],
-  meeza: ["#0A6E3B", "#044D2A"],
 };
 
 const PAYMENT_METHODS = [
   { id: "cash", icon: "cash", label: "Cash on Delivery", desc: "Pay when your order arrives", color: "#22C55E" },
-  { id: "fawry", icon: "qrcode", label: "Fawry", desc: "Pay at any Fawry point", color: "#F97316" },
-  { id: "vodafone_cash", icon: "cellphone", label: "Vodafone Cash", desc: "Mobile wallet payment", color: "#E60000" },
-  { id: "instapay", icon: "transfer", label: "InstaPay", desc: "Instant bank transfer", color: "#8B5CF6" },
 ];
 
 function CardItem({ card, colors, onRemove, onSetDefault, t }: {
   card: PaymentCard; colors: any; onRemove: (id: string) => void; onSetDefault: (id: string) => void; t: any;
 }) {
   const gradColors = CARD_COLORS[card.type] as [string, string];
-  const networkIcon = card.type === "visa" ? "credit-card" : card.type === "mastercard" ? "credit-card-multiple" : "card";
+  const networkIcon = "credit-card";
 
   return (
     <View style={cStyles.wrapper}>
@@ -144,7 +138,7 @@ export default function PaymentMethodsScreen() {
     if (cardCvv.length < 3) { setFormError(t.errorMsg); return; }
     if (!cardHolder.trim()) { setFormError(t.errorMsg); return; }
 
-    const type = digits.startsWith("4") ? "visa" : digits.startsWith("5") ? "mastercard" : "meeza";
+    const type: "visa" = "visa";
     const newCard: PaymentCard = {
       id: Date.now().toString(),
       type,
@@ -245,7 +239,7 @@ export default function PaymentMethodsScreen() {
           </View>
 
           <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-            <View style={[styles.cardPreview, { backgroundColor: cards.length === 0 ? "#1A6FA8" : (cardNum.replace(/\s/g, "").startsWith("4") ? "#1A6FA8" : "#8B5CF6") }]}>
+            <View style={[styles.cardPreview, { backgroundColor: "#1A6FA8" }]}>
               <MaterialCommunityIcons name="credit-card" size={32} color="rgba(255,255,255,0.7)" />
               <Text style={styles.previewNum}>{cardNum || "•••• •••• •••• ••••"}</Text>
               <View style={styles.previewBottom}>
