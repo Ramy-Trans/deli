@@ -11,8 +11,6 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { Colors } from "@/constants/colors";
 
-const GMAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
-
 interface DriverLocation {
   latitude: number;
   longitude: number;
@@ -32,7 +30,7 @@ interface TrackingMapProps {
   riderInitialLng?: number | null;
 }
 
-function generateGoogleMapsHtml(opts: {
+function generateLeafletHtml(opts: {
   isDark: boolean;
   branchLat: number;
   branchLng: number;
@@ -44,7 +42,6 @@ function generateGoogleMapsHtml(opts: {
   gold: string;
   ocean: string;
   aqua: string;
-  apiKey: string;
 }): string {
   const {
     isDark,
@@ -58,24 +55,13 @@ function generateGoogleMapsHtml(opts: {
     gold,
     ocean,
     aqua,
-    apiKey,
   } = opts;
 
-  const bgColor = isDark ? "#0D1B2A" : "#f0f4f8";
+  const tileUrl = isDark
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 
-  const darkStyles = JSON.stringify([
-    { elementType: "geometry", stylers: [{ color: "#1d2c4d" }] },
-    { elementType: "labels.text.fill", stylers: [{ color: "#8ec3b9" }] },
-    { elementType: "labels.text.stroke", stylers: [{ color: "#1a3646" }] },
-    { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#4b6878" }] },
-    { featureType: "road", elementType: "geometry", stylers: [{ color: "#304a57" }] },
-    { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#98a5be" }] },
-    { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#2c6675" }] },
-    { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e1626" }] },
-    { featureType: "poi", elementType: "geometry", stylers: [{ color: "#283d6a" }] },
-    { featureType: "poi.park", elementType: "labels.text.fill", stylers: [{ color: "#6b9a76" }] },
-    { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2f3948" }] },
-  ]);
+  const bgColor = isDark ? "#0D1B2A" : "#EAF4FF";
 
   const hasCust = deliveryLat !== null && deliveryLng !== null;
   const hasDriver = driverLat !== null && driverLng !== null;
@@ -89,166 +75,176 @@ function generateGoogleMapsHtml(opts: {
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   body, html { width:100%; height:100%; background:${bgColor}; }
   #map { width:100%; height:100%; }
+  .leaflet-control-attribution { display:none !important; }
+  .leaflet-control-zoom a { background:${isDark ? "#1E3A5F" : "#fff"} !important; color:${isDark ? "#fff" : "#333"} !important; border-color:${isDark ? "#2A4F7A" : "#ccc"} !important; }
   @keyframes pulseRing {
     0%   { transform:scale(0.85); opacity:1; }
-    80%  { transform:scale(2.2); opacity:0; }
-    100% { transform:scale(2.2); opacity:0; }
+    80%  { transform:scale(2.4); opacity:0; }
+    100% { transform:scale(2.4); opacity:0; }
   }
-  .rider-pulse { animation: pulseRing 1.6s ease-out infinite; }
+  .pulse-ring {
+    position:absolute; inset:0; border-radius:50%;
+    border:3px solid ${gold};
+    animation: pulseRing 1.6s ease-out infinite;
+    pointer-events:none;
+  }
+  .rider-wrap { position:relative; width:50px; height:50px; }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
-var map, directionsService, directionsRenderer;
-var branchMarker, custMarker, riderMarker;
+(function() {
+  var BRANCH_LAT = ${branchLat}, BRANCH_LNG = ${branchLng};
+  var CUST_LAT = ${custLatStr}, CUST_LNG = ${custLngStr};
+  var DRIVER_LAT = ${driverLatStr}, DRIVER_LNG = ${driverLngStr};
+  var IS_ACTIVE = ${isActive};
+  var GOLD = '${gold}';
+  var OCEAN = '${ocean}';
+  var AQUA = '${aqua}';
 
-var BRANCH = { lat: ${branchLat}, lng: ${branchLng} };
-var CUST_LAT = ${custLatStr}, CUST_LNG = ${custLngStr};
-var DRIVER_LAT = ${driverLatStr}, DRIVER_LNG = ${driverLngStr};
-var IS_DARK = ${isDark};
-var IS_ACTIVE = ${isActive};
-var GOLD = '${gold}';
-var OCEAN = '${ocean}';
-var AQUA = '${aqua}';
-
-function makeSvgUrl(svgStr) {
-  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgStr);
-}
-
-function restaurantSvg() {
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">'
-    + '<filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.45)"/></filter>'
-    + '<g filter="url(#sh)">'
-    + '<path d="M24 2 C12 2 4 10 4 20 C4 32 24 54 24 54 C24 54 44 32 44 20 C44 10 36 2 24 2Z" fill="' + OCEAN + '"/>'
-    + '</g>'
-    + '<circle cx="24" cy="20" r="11" fill="white" opacity="0.2"/>'
-    + '<text x="24" y="26" font-size="16" text-anchor="middle" fill="white">🍴</text>'
-    + '</svg>';
-}
-
-function customerSvg() {
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56">'
-    + '<filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.45)"/></filter>'
-    + '<g filter="url(#sh)">'
-    + '<path d="M24 2 C12 2 4 10 4 20 C4 32 24 54 24 54 C24 54 44 32 44 20 C44 10 36 2 24 2Z" fill="' + AQUA + '"/>'
-    + '</g>'
-    + '<circle cx="24" cy="20" r="11" fill="white" opacity="0.2"/>'
-    + '<text x="24" y="26" font-size="16" text-anchor="middle" fill="white">🏠</text>'
-    + '</svg>';
-}
-
-function riderSvgMarker() {
-  return '<div style="position:relative;width:50px;height:50px">'
-    + '<div class="rider-pulse" style="position:absolute;inset:4px;border-radius:50%;border:3px solid ' + GOLD + ';pointer-events:none"></div>'
-    + '<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"50\\" height=\\"50\\" viewBox=\\"0 0 50 50\\" style=\\"position:relative\\">'
-    + '<filter id=\\"sh\\"><feDropShadow dx=\\"0\\" dy=\\"2\\" stdDeviation=\\"4\\" flood-color=\\"rgba(0,0,0,0.5)\\"/></filter>'
-    + '<circle cx=\\"25\\" cy=\\"25\\" r=\\"21\\" fill=\\"' + GOLD + '\\" stroke=\\"white\\" stroke-width=\\"3\\" filter=\\"url(#sh)\\"/>'
-    + '<text x=\\"25\\" y=\\"32\\" font-size=\\"22\\" text-anchor=\\"middle\\" fill=\\"white\\">🏍</text>'
-    + '</svg></div>';
-}
-
-function sendToRN(obj) {
-  var msg = JSON.stringify(obj);
-  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(msg);
-}
-
-function calcRoute(origin) {
-  if (!directionsService || CUST_LAT === null) return;
-  directionsService.route({
-    origin: origin,
-    destination: { lat: CUST_LAT, lng: CUST_LNG },
-    travelMode: google.maps.TravelMode.DRIVING,
-  }, function(result, status) {
-    if (status === 'OK') {
-      directionsRenderer.setDirections(result);
-      var leg = result.routes[0].legs[0];
-      sendToRN({ type: 'routeInfo', distance: leg.distance.text, duration: leg.duration.text, durationSeconds: leg.duration.value });
-    }
-  });
-}
-
-function initMap() {
-  var mapOptions = {
-    zoom: 14,
-    center: BRANCH,
-    mapTypeControl: false,
-    streetViewControl: false,
-    fullscreenControl: false,
+  var map = L.map('map', {
     zoomControl: true,
-    zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_TOP },
-    styles: IS_DARK ? ${darkStyles} : [],
-  };
-  map = new google.maps.Map(document.getElementById('map'), mapOptions);
-
-  var restIcon = { url: makeSvgUrl(restaurantSvg()), scaledSize: new google.maps.Size(48, 56), anchor: new google.maps.Point(24, 56) };
-  var custIcon = { url: makeSvgUrl(customerSvg()),    scaledSize: new google.maps.Size(48, 56), anchor: new google.maps.Point(24, 56) };
-
-  branchMarker = new google.maps.Marker({ position: BRANCH, map: map, icon: restIcon, title: 'Sea Gull Restaurant', zIndex: 10 });
-  branchMarker.addListener('click', function() { new google.maps.InfoWindow({ content: '<b style="color:#0A1628">Sea Gull Restaurant</b>' }).open(map, branchMarker); });
-
-  if (CUST_LAT !== null) {
-    custMarker = new google.maps.Marker({ position: { lat: CUST_LAT, lng: CUST_LNG }, map: map, icon: custIcon, title: 'Delivery Location', zIndex: 10 });
-    custMarker.addListener('click', function() { new google.maps.InfoWindow({ content: '<b style="color:#0A1628">Your Location</b>' }).open(map, custMarker); });
-  }
-
-  if (IS_ACTIVE && DRIVER_LAT !== null) {
-    var riderDiv = document.createElement('div');
-    riderDiv.innerHTML = riderSvgMarker();
-    riderMarker = new google.maps.Marker({
-      position: { lat: DRIVER_LAT, lng: DRIVER_LNG }, map: map,
-      title: 'Your Rider', zIndex: 20,
-      icon: { url: makeSvgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3"/><text x="25" y="32" font-size="22" text-anchor="middle" fill="white">🏍</text></svg>'), scaledSize: new google.maps.Size(50, 50), anchor: new google.maps.Point(25, 25) },
-    });
-  }
-
-  directionsService = new google.maps.DirectionsService();
-  directionsRenderer = new google.maps.DirectionsRenderer({
-    suppressMarkers: true,
-    polylineOptions: { strokeColor: GOLD, strokeWeight: 5, strokeOpacity: 0.9 },
+    attributionControl: false,
+    dragging: true,
+    tap: true,
   });
-  directionsRenderer.setMap(map);
 
-  var routeOrigin = (IS_ACTIVE && DRIVER_LAT !== null) ? { lat: DRIVER_LAT, lng: DRIVER_LNG } : BRANCH;
+  L.tileLayer('${tileUrl}', {
+    maxZoom: 19,
+    subdomains: 'abcd',
+    detectRetina: true,
+  }).addTo(map);
+
+  // Restaurant marker
+  var restIcon = L.divIcon({
+    className: '',
+    html: '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">'
+      + '<filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.45)"/></filter>'
+      + '<g filter="url(#sh)">'
+      + '<path d="M22 2C11 2 3 10 3 20c0 13 19 30 19 30S41 33 41 20C41 10 33 2 22 2Z" fill="' + OCEAN + '"/>'
+      + '</g>'
+      + '<circle cx="22" cy="20" r="10" fill="white" opacity="0.18"/>'
+      + '<text x="22" y="26" font-size="14" text-anchor="middle" fill="white">🍴</text>'
+      + '</svg>',
+    iconSize: [44, 52],
+    iconAnchor: [22, 52],
+    popupAnchor: [0, -52],
+  });
+  L.marker([BRANCH_LAT, BRANCH_LNG], { icon: restIcon })
+    .addTo(map)
+    .bindPopup('<b>Sea Gull Restaurant</b>');
+
+  // Customer marker
+  var custMarker = null;
   if (CUST_LAT !== null) {
-    calcRoute(routeOrigin);
-    var bounds = new google.maps.LatLngBounds();
-    bounds.extend(BRANCH);
-    bounds.extend({ lat: CUST_LAT, lng: CUST_LNG });
-    if (IS_ACTIVE && DRIVER_LAT !== null) bounds.extend({ lat: DRIVER_LAT, lng: DRIVER_LNG });
-    map.fitBounds(bounds, 50);
-  } else {
-    map.setCenter(BRANCH);
-    map.setZoom(15);
+    var custIcon = L.divIcon({
+      className: '',
+      html: '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">'
+        + '<filter id="sh2"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.45)"/></filter>'
+        + '<g filter="url(#sh2)">'
+        + '<path d="M22 2C11 2 3 10 3 20c0 13 19 30 19 30S41 33 41 20C41 10 33 2 22 2Z" fill="' + AQUA + '"/>'
+        + '</g>'
+        + '<circle cx="22" cy="20" r="10" fill="white" opacity="0.18"/>'
+        + '<text x="22" y="26" font-size="14" text-anchor="middle" fill="white">🏠</text>'
+        + '</svg>',
+      iconSize: [44, 52],
+      iconAnchor: [22, 52],
+    });
+    custMarker = L.marker([CUST_LAT, CUST_LNG], { icon: custIcon }).addTo(map);
   }
-}
 
-function handleMessage(evt) {
-  try {
-    var data = JSON.parse(evt.data);
-    if (data.type === 'updateDriver') {
-      var pos = { lat: data.lat, lng: data.lng };
-      if (riderMarker) {
-        riderMarker.setPosition(pos);
-      } else {
-        riderMarker = new google.maps.Marker({
-          position: pos, map: map, zIndex: 20,
-          icon: { url: makeSvgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3"/><text x="25" y="32" font-size="22" text-anchor="middle" fill="white">🏍</text></svg>'), scaledSize: new google.maps.Size(50, 50), anchor: new google.maps.Point(25, 25) },
-        });
+  // Rider marker
+  var riderMarker = null;
+  if (IS_ACTIVE && DRIVER_LAT !== null) {
+    var riderHtml = '<div class="rider-wrap">'
+      + '<div class="pulse-ring"></div>'
+      + '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50" style="position:relative">'
+      + '<filter id="sh3"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="rgba(0,0,0,0.5)"/></filter>'
+      + '<circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3" filter="url(#sh3)"/>'
+      + '<text x="25" y="32" font-size="20" text-anchor="middle" fill="white">🏍</text>'
+      + '</svg></div>';
+    var riderIcon = L.divIcon({ className:'', html: riderHtml, iconSize:[50,50], iconAnchor:[25,25] });
+    riderMarker = L.marker([DRIVER_LAT, DRIVER_LNG], { icon: riderIcon, zIndexOffset: 1000 }).addTo(map);
+  }
+
+  // Route via OSRM
+  var routeLayer = null;
+  function drawRoute(fromLat, fromLng) {
+    if (CUST_LAT === null) return;
+    var url = 'https://router.project-osrm.org/route/v1/driving/'
+      + fromLng + ',' + fromLat + ';'
+      + CUST_LNG + ',' + CUST_LAT
+      + '?overview=full&geometries=geojson';
+
+    fetch(url).then(function(r){ return r.json(); }).then(function(data) {
+      if (!data.routes || data.routes.length === 0) return;
+      if (routeLayer) map.removeLayer(routeLayer);
+      routeLayer = L.geoJSON(data.routes[0].geometry, {
+        style: { color: GOLD, weight: 5, opacity: 0.9, lineJoin: 'round', lineCap: 'round' }
+      }).addTo(map);
+      var duration = Math.round(data.routes[0].duration / 60);
+      var distance = (data.routes[0].distance / 1000).toFixed(1);
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({
+          type: 'routeInfo',
+          duration: duration + ' min',
+          distance: distance + ' km',
+          durationSeconds: data.routes[0].duration,
+        }));
       }
-      if (CUST_LAT !== null) calcRoute(pos);
-    }
-  } catch(e) {}
-}
+    }).catch(function() {});
+  }
 
-document.addEventListener('message', handleMessage);
-window.addEventListener('message', handleMessage);
+  // Fit bounds & draw initial route
+  var routeFrom = (IS_ACTIVE && DRIVER_LAT !== null)
+    ? [DRIVER_LAT, DRIVER_LNG]
+    : [BRANCH_LAT, BRANCH_LNG];
+
+  if (CUST_LAT !== null) {
+    var bounds = L.latLngBounds([
+      [BRANCH_LAT, BRANCH_LNG],
+      [CUST_LAT, CUST_LNG],
+    ]);
+    if (IS_ACTIVE && DRIVER_LAT !== null) bounds.extend([DRIVER_LAT, DRIVER_LNG]);
+    map.fitBounds(bounds, { padding: [40, 40] });
+    drawRoute(routeFrom[0], routeFrom[1]);
+  } else {
+    map.setView([BRANCH_LAT, BRANCH_LNG], 15);
+  }
+
+  // Listen for live rider updates from React Native
+  function handleMessage(evt) {
+    try {
+      var data = JSON.parse(evt.data);
+      if (data.type === 'updateDriver') {
+        var pos = [data.lat, data.lng];
+        if (!riderMarker) {
+          var rHtml = '<div class="rider-wrap">'
+            + '<div class="pulse-ring"></div>'
+            + '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 50 50" style="position:relative">'
+            + '<circle cx="25" cy="25" r="21" fill="' + GOLD + '" stroke="white" stroke-width="3"/>'
+            + '<text x="25" y="32" font-size="20" text-anchor="middle" fill="white">🏍</text>'
+            + '</svg></div>';
+          var rIcon = L.divIcon({ className:'', html: rHtml, iconSize:[50,50], iconAnchor:[25,25] });
+          riderMarker = L.marker(pos, { icon: rIcon, zIndexOffset:1000 }).addTo(map);
+        } else {
+          riderMarker.setLatLng(pos);
+        }
+        drawRoute(data.lat, data.lng);
+      }
+    } catch(e) {}
+  }
+  document.addEventListener('message', handleMessage);
+  window.addEventListener('message', handleMessage);
+})();
 </script>
-<script src="https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initMap" async defer></script>
 </body>
 </html>`;
 }
@@ -256,7 +252,6 @@ window.addEventListener('message', handleMessage);
 export default function TrackingMap({
   driverLocation,
   status,
-  eta,
   restaurantName = "Sea Gull Restaurant",
   branchLat,
   branchLng,
@@ -269,24 +264,25 @@ export default function TrackingMap({
   const colors = Colors[isDark ? "dark" : "light"];
   const webViewRef = useRef<WebView>(null);
 
-  const [etaFromRoute, setEtaFromRoute]       = useState<string | null>(null);
-  const [distFromRoute, setDistFromRoute]     = useState<string | null>(null);
-  const [routeLoading, setRouteLoading]       = useState(true);
+  const [etaFromRoute, setEtaFromRoute]   = useState<string | null>(null);
+  const [distFromRoute, setDistFromRoute] = useState<string | null>(null);
+  const [mapLoading, setMapLoading]       = useState(true);
 
   const hasBranchCoords = branchLat != null && branchLng != null;
-  const isActive = ["on_the_way", "near_customer"].includes(status);
+  const isActive    = ["on_the_way", "near_customer"].includes(status);
   const isDelivered = status === "delivered";
 
   const driverLat = driverLocation?.latitude ?? riderInitialLat ?? null;
   const driverLng = driverLocation?.longitude ?? riderInitialLng ?? null;
 
+  // Push live rider position into the WebView
   useEffect(() => {
     if (!driverLocation || !webViewRef.current) return;
     const js = `
       (function() {
-        var evt = JSON.stringify({ type: 'updateDriver', lat: ${driverLocation.latitude}, lng: ${driverLocation.longitude} });
-        document.dispatchEvent(new MessageEvent('message', { data: evt }));
-        window.dispatchEvent(new MessageEvent('message', { data: evt }));
+        var e = JSON.stringify({ type:'updateDriver', lat:${driverLocation.latitude}, lng:${driverLocation.longitude} });
+        document.dispatchEvent(new MessageEvent('message', { data: e }));
+        window.dispatchEvent(new MessageEvent('message', { data: e }));
       })(); true;
     `;
     webViewRef.current.injectJavaScript(js);
@@ -294,20 +290,19 @@ export default function TrackingMap({
 
   const htmlSource = useMemo(() => {
     if (!hasBranchCoords) return null;
-    setRouteLoading(true);
-    return generateGoogleMapsHtml({
+    setMapLoading(true);
+    return generateLeafletHtml({
       isDark,
       branchLat: branchLat!,
       branchLng: branchLng!,
       deliveryLat: deliveryLat ?? null,
       deliveryLng: deliveryLng ?? null,
-      driverLat: isActive || isDelivered ? driverLat : null,
-      driverLng: isActive || isDelivered ? driverLng : null,
+      driverLat: (isActive || isDelivered) ? driverLat : null,
+      driverLng: (isActive || isDelivered) ? driverLng : null,
       isActive,
-      gold: colors.gold,
+      gold:  colors.gold,
       ocean: colors.oceanBlue,
-      aqua: colors.aqua,
-      apiKey: GMAPS_KEY,
+      aqua:  colors.aqua,
     });
   }, [
     isDark, branchLat, branchLng, deliveryLat, deliveryLng,
@@ -320,23 +315,18 @@ export default function TrackingMap({
       if (data.type === "routeInfo") {
         setDistFromRoute(data.distance);
         setEtaFromRoute(data.duration);
-        setRouteLoading(false);
+        setMapLoading(false);
       }
     } catch {}
   };
 
-  const etaDisplay = isDelivered
-    ? "Delivered!"
-    : eta != null
-      ? `${eta} min`
-      : etaFromRoute ?? "—";
-
-  const distDisplay = isDelivered ? "0.0 km" : distFromRoute ?? "—";
+  const etaDisplay  = isDelivered ? "Delivered!" : etaFromRoute  ?? "—";
+  const distDisplay = isDelivered ? "0.0 km"     : distFromRoute ?? "—";
 
   if (Platform.OS === "web") {
     return (
       <View style={[styles.container, { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" }]}>
-        <View style={[styles.mapArea, styles.placeholder, { backgroundColor: isDark ? "#0D1B2A" : "#EAF4FF" }]}>
+        <View style={[styles.mapArea, styles.placeholder]}>
           <MaterialCommunityIcons name="map-outline" size={40} color={colors.textSecondary} />
           <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>Live tracking map</Text>
         </View>
@@ -368,10 +358,10 @@ export default function TrackingMap({
               mixedContentMode="always"
               allowsInlineMediaPlayback
               onMessage={onMessage}
-              onLoad={() => setRouteLoading(false)}
-              onError={() => setRouteLoading(false)}
+              onLoad={() => setMapLoading(false)}
+              onError={() => setMapLoading(false)}
             />
-            {routeLoading && (
+            {mapLoading && (
               <View style={styles.loadingOverlay}>
                 <ActivityIndicator color={colors.gold} size="small" />
               </View>
@@ -415,15 +405,15 @@ export default function TrackingMap({
 }
 
 const styles = StyleSheet.create({
-  container: { borderRadius: 20, overflow: "hidden", marginHorizontal: 16, marginBottom: 16 },
-  mapArea: { height: 280, position: "relative" },
-  webview: { flex: 1, backgroundColor: "transparent" },
-  loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.15)" },
-  placeholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
-  placeholderText: { fontSize: 13, fontWeight: "500", textAlign: "center", paddingHorizontal: 24 },
-  infoRow: { flexDirection: "row", paddingVertical: 14, borderTopWidth: 1 },
-  infoItem: { flex: 1, alignItems: "center", gap: 2 },
-  infoValue: { fontSize: 15, fontWeight: "700" },
-  infoLabel: { fontSize: 10, fontWeight: "500" },
-  infoDivider: { width: 1, marginVertical: 4 },
+  container:     { borderRadius: 20, overflow: "hidden", marginHorizontal: 16, marginBottom: 16 },
+  mapArea:       { height: 280, position: "relative" },
+  webview:       { flex: 1, backgroundColor: "transparent" },
+  loadingOverlay:{ ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.15)" },
+  placeholder:   { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
+  placeholderText:{ fontSize: 13, fontWeight: "500", textAlign: "center", paddingHorizontal: 24 },
+  infoRow:       { flexDirection: "row", paddingVertical: 14, borderTopWidth: 1 },
+  infoItem:      { flex: 1, alignItems: "center", gap: 2 },
+  infoValue:     { fontSize: 15, fontWeight: "700" },
+  infoLabel:     { fontSize: 10, fontWeight: "500" },
+  infoDivider:   { width: 1, marginVertical: 4 },
 });
