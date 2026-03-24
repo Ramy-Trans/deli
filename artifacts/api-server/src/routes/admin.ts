@@ -7,8 +7,9 @@ import {
   orderItemsTable,
   branchesTable,
   orderStatusHistoryTable,
+  orderMessagesTable,
 } from "@workspace/db/schema";
-import { eq, desc, count, sum, gte, and } from "drizzle-orm";
+import { eq, desc, count, sum, gte, and, inArray } from "drizzle-orm";
 import crypto from "crypto";
 
 const router = Router();
@@ -329,6 +330,71 @@ router.patch("/riders/:id/status", requireAdmin, async (req, res) => {
   } catch (err) {
     req.log.error(err);
     res.status(500).json({ error: "Failed to update rider status" });
+  }
+});
+
+router.delete("/orders/:id", requireAdmin, async (req, res) => {
+  try {
+    const orderId = Number(req.params.id);
+    await db.delete(orderMessagesTable).where(eq(orderMessagesTable.orderId, orderId));
+    await db.delete(orderStatusHistoryTable).where(eq(orderStatusHistoryTable.orderId, orderId));
+    await db.delete(orderItemsTable).where(eq(orderItemsTable.orderId, orderId));
+    await db.delete(ordersTable).where(eq(ordersTable.id, orderId));
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to delete order" });
+  }
+});
+
+router.delete("/orders", requireAdmin, async (req, res) => {
+  try {
+    const session = sessions.get(req.headers["x-admin-token"] as string);
+    const adminBranchId = session?.branchId ?? null;
+    const { status } = req.query as { status?: string };
+
+    let allOrders = await db.select({ id: ordersTable.id, branchId: ordersTable.branchId, status: ordersTable.status }).from(ordersTable);
+    if (adminBranchId) allOrders = allOrders.filter(o => o.branchId === adminBranchId);
+    if (status) allOrders = allOrders.filter(o => o.status === status);
+
+    const ids = allOrders.map(o => o.id);
+    if (ids.length > 0) {
+      await db.delete(orderMessagesTable).where(inArray(orderMessagesTable.orderId, ids));
+      await db.delete(orderStatusHistoryTable).where(inArray(orderStatusHistoryTable.orderId, ids));
+      await db.delete(orderItemsTable).where(inArray(orderItemsTable.orderId, ids));
+      await db.delete(ordersTable).where(inArray(ordersTable.id, ids));
+    }
+    res.json({ success: true, deleted: ids.length });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to delete orders" });
+  }
+});
+
+router.patch("/orders/cancel-all", requireAdmin, async (req, res) => {
+  try {
+    const session = sessions.get(req.headers["x-admin-token"] as string);
+    const adminBranchId = session?.branchId ?? null;
+
+    const TERMINAL = ["delivered", "completed", "cancelled"];
+    let allOrders = await db
+      .select({ id: ordersTable.id, branchId: ordersTable.branchId, status: ordersTable.status })
+      .from(ordersTable);
+
+    const toCancel = allOrders.filter(o => {
+      const branchOk = adminBranchId ? o.branchId === adminBranchId : true;
+      const notTerminal = !TERMINAL.includes(o.status as string);
+      return branchOk && notTerminal;
+    });
+
+    if (toCancel.length > 0) {
+      const ids = toCancel.map(o => o.id);
+      await db.update(ordersTable).set({ status: "cancelled" as any, updatedAt: new Date() }).where(inArray(ordersTable.id, ids));
+    }
+    res.json({ success: true, cancelled: toCancel.length });
+  } catch (err) {
+    req.log.error(err);
+    res.status(500).json({ error: "Failed to cancel orders" });
   }
 });
 

@@ -4,7 +4,7 @@ import { apiFetch } from "@/lib/api";
 import BottomTabs from "@/components/BottomTabs";
 import {
   Inbox, CreditCard, CheckCircle, ChefHat, Package, Truck, MapPin,
-  PartyPopper, ClipboardList, RefreshCw, Bike, ChevronRight,
+  PartyPopper, ClipboardList, RefreshCw, Bike, ChevronRight, Trash2, XCircle,
 } from "lucide-react";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -58,12 +58,35 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [refreshing, setRefreshing] = useState(false);
+  const [actioning, setActioning] = useState(false);
 
   const load = (quiet = false) => {
     if (!quiet) setLoading(true); else setRefreshing(true);
     apiFetch("/api/admin/orders")
       .then(setOrders).catch(() => {})
       .finally(() => { setLoading(false); setRefreshing(false); });
+  };
+
+  const cancelAll = async () => {
+    if (!window.confirm("Cancel all active orders? This cannot be undone.")) return;
+    setActioning(true);
+    try {
+      const res = await apiFetch("/api/admin/orders/cancel-all", { method: "PATCH" });
+      alert(`Cancelled ${res.cancelled ?? 0} order(s).`);
+      load(true);
+    } catch { alert("Failed to cancel orders."); }
+    finally { setActioning(false); }
+  };
+
+  const deleteAll = async () => {
+    if (!window.confirm("Permanently DELETE all orders? This cannot be undone!")) return;
+    setActioning(true);
+    try {
+      const res = await apiFetch("/api/admin/orders", { method: "DELETE" });
+      alert(`Deleted ${res.deleted ?? 0} order(s).`);
+      setOrders([]);
+    } catch { alert("Failed to delete orders."); }
+    finally { setActioning(false); }
   };
 
   useEffect(() => { load(); }, []);
@@ -83,17 +106,45 @@ export default function OrdersPage() {
               {shown.length} order{shown.length !== 1 ? "s" : ""}{filter !== "all" ? ` (${STATUS_LABEL[filter] ?? filter})` : ""}
             </div>
           </div>
-          <button
-            onClick={() => load(true)}
-            style={{
-              background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)",
-              borderRadius: 20, padding: "7px 16px", color: "#fff", fontSize: 12, cursor: "pointer",
-              display: "flex", alignItems: "center", gap: 6,
-            }}
-          >
-            <RefreshCw size={13} style={{ animation: refreshing ? "spin 0.8s linear infinite" : "none" }} />
-            Refresh
-          </button>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <button
+              onClick={cancelAll}
+              disabled={actioning}
+              title="Cancel all active orders"
+              style={{
+                background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.35)",
+                borderRadius: 20, padding: "7px 14px", color: "#F59E0B", fontSize: 12, cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 5, opacity: actioning ? 0.5 : 1,
+              }}
+            >
+              <XCircle size={13} />
+              Cancel All
+            </button>
+            <button
+              onClick={deleteAll}
+              disabled={actioning}
+              title="Delete all orders permanently"
+              style={{
+                background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)",
+                borderRadius: 20, padding: "7px 14px", color: "#EF4444", fontSize: 12, cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 5, opacity: actioning ? 0.5 : 1,
+              }}
+            >
+              <Trash2 size={13} />
+              Delete All
+            </button>
+            <button
+              onClick={() => load(true)}
+              style={{
+                background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)",
+                borderRadius: 20, padding: "7px 16px", color: "#fff", fontSize: 12, cursor: "pointer",
+                display: "flex", alignItems: "center", gap: 6,
+              }}
+            >
+              <RefreshCw size={13} style={{ animation: refreshing ? "spin 0.8s linear infinite" : "none" }} />
+              Refresh
+            </button>
+          </div>
         </div>
         <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2, scrollbarWidth: "none" }}>
           {FILTERS.map(f => {

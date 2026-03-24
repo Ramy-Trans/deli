@@ -8,6 +8,7 @@ import {
   Dimensions,
   Platform,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -138,12 +139,19 @@ export default function ProductDetailScreen() {
       >
         {/* Product Header */}
         <View style={styles.imageContainer}>
-          <LinearGradient
-            colors={[colors.headerBackground, colors.primary] as any}
-            style={styles.productImage}
-          >
-            <MaterialCommunityIcons name="fish" size={100} color="rgba(255,255,255,0.3)" />
-          </LinearGradient>
+          {product.imageUrl ? (
+            <Image
+              source={{ uri: `https://${process.env.EXPO_PUBLIC_DOMAIN}${product.imageUrl}` }}
+              style={styles.productImage}
+              contentFit="cover"
+              transition={300}
+            />
+          ) : (
+            <LinearGradient
+              colors={[colors.headerBackground, colors.primary] as any}
+              style={styles.productImage}
+            />
+          )}
           <LinearGradient
             colors={["transparent", "rgba(0,0,0,0.6)"]}
             style={styles.imageOverlay}

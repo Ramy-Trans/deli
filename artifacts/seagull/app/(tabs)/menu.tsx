@@ -69,10 +69,8 @@ function ProductRowItem({ product, index }: ProductRowItemProps) {
       >
         <LinearGradient
           colors={["#0A2040", "#1A6FA8"]}
-          style={[styles.rowImage, { alignItems: "center", justifyContent: "center" }]}
-        >
-          <MaterialCommunityIcons name="fish" size={28} color="rgba(255,255,255,0.2)" />
-        </LinearGradient>
+          style={styles.rowImage}
+        />
         <View style={styles.rowInfo}>
           <Text style={[styles.rowName, { color: colors.text, textAlign: isRTL ? "right" : "left" }]} numberOfLines={2}>
             {getLocalizedName(product, lang)}

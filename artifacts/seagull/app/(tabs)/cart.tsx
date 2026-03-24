@@ -111,10 +111,8 @@ export default function CartScreen() {
             >
               <LinearGradient
                 colors={[colors.navyDeep, colors.oceanBlue]}
-                style={[styles.itemImage, { alignItems: "center", justifyContent: "center" }]}
-              >
-                <MaterialCommunityIcons name="fish" size={26} color="rgba(255,255,255,0.5)" />
-              </LinearGradient>
+                style={styles.itemImage}
+              />
 
               <View style={styles.itemInfo}>
                 <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={2}>

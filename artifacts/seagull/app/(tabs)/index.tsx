@@ -165,10 +165,8 @@ function AnimatedProductCard({ product, index }: AnimatedProductCardProps) {
         <View style={styles.productImageContainer}>
           <LinearGradient
             colors={["#0A2040", "#1A6FA8"]}
-            style={[styles.productImage, { alignItems: "center", justifyContent: "center" }]}
-          >
-            <MaterialCommunityIcons name="fish" size={38} color="rgba(255,255,255,0.18)" />
-          </LinearGradient>
+            style={styles.productImage}
+          />
           {product.isBestSeller && (
             <View style={[styles.productBadge, { backgroundColor: colors.gold }]}>
               <Text style={styles.productBadgeText}>{t.bestSellers}</Text>
@@ -262,6 +260,22 @@ export default function HomeScreen() {
   const [savedLat, setSavedLat] = useState<number | null>(null);
   const [savedLng, setSavedLng] = useState<number | null>(null);
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [nearestBranch, setNearestBranch] = useState<string>("");
+
+  function computeNearestBranch(lat: number, lng: number): string {
+    const BRANCHES = [
+      { name: "Fifth Settlement", lat: 30.0131, lng: 31.4703 },
+      { name: "Sheikh Zayed", lat: 30.0622, lng: 30.9408 },
+      { name: "Madinaty", lat: 30.1243, lng: 31.6366 },
+    ];
+    let nearest = BRANCHES[0];
+    let minDist = Infinity;
+    for (const b of BRANCHES) {
+      const d = Math.sqrt((lat - b.lat) ** 2 + (lng - b.lng) ** 2);
+      if (d < minDist) { minDist = d; nearest = b; }
+    }
+    return nearest.name;
+  }
 
   useEffect(() => {
     (async () => {
@@ -272,6 +286,7 @@ export default function HomeScreen() {
         if (addr) setSavedAddress(addr);
         if (lat) setSavedLat(parseFloat(lat));
         if (lng) setSavedLng(parseFloat(lng));
+        if (lat && lng) setNearestBranch(computeNearestBranch(parseFloat(lat), parseFloat(lng)));
       } catch {}
     })();
   }, []);
@@ -280,6 +295,7 @@ export default function HomeScreen() {
     setSavedAddress(address);
     setSavedLat(lat);
     setSavedLng(lng);
+    setNearestBranch(computeNearestBranch(lat, lng));
     try {
       await AsyncStorage.setItem("@delivery_address", address);
       await AsyncStorage.setItem("@delivery_lat", String(lat));
@@ -324,6 +340,12 @@ export default function HomeScreen() {
                 </Text>
                 <Ionicons name="chevron-down" size={10} color="#0FBCD4" style={{ marginLeft: 2 }} />
               </Pressable>
+              {nearestBranch ? (
+                <View style={styles.branchChip}>
+                  <MaterialCommunityIcons name="store" size={9} color="#D4AF37" />
+                  <Text style={styles.branchChipText}>{nearestBranch} Branch</Text>
+                </View>
+              ) : null}
             </View>
           </View>
           <View style={styles.headerRight}>
@@ -870,5 +892,23 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontFamily: "Inter_600SemiBold",
     fontSize: 13,
+  },
+  branchChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    marginTop: 3,
+    backgroundColor: "rgba(212,175,55,0.15)",
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    alignSelf: "flex-start",
+    borderWidth: 0.5,
+    borderColor: "rgba(212,175,55,0.4)",
+  },
+  branchChipText: {
+    color: "#D4AF37",
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
   },
 });

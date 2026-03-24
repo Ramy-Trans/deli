@@ -106,10 +106,8 @@ export default function FavoritesScreen() {
             >
               <LinearGradient
                 colors={["#0A2040", "#1A6FA8"]}
-                style={[styles.cardImage, { alignItems: "center", justifyContent: "center" }]}
-              >
-                <MaterialCommunityIcons name="fish" size={32} color="rgba(255,255,255,0.2)" />
-              </LinearGradient>
+                style={styles.cardImage}
+              />
               <View style={styles.cardBody}>
                 <Text style={[styles.cardName, { color: colors.text }]} numberOfLines={1}>{getLocalizedName(item, lang)}</Text>
                 <Text style={[styles.cardDesc, { color: colors.textSecondary }]} numberOfLines={2}>{getLocalizedDesc(item, lang)}</Text>

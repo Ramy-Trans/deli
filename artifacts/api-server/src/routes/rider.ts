@@ -385,4 +385,60 @@ router.post("/orders/:id/messages", requireRider, async (req: any, res) => {
   }
 });
 
+/**
+ * POST /api/rider/update-location-by-phone
+ * Body: { phone, lat, lng }
+ * Allows a rider to update their location using their phone number (no auth token needed).
+ * Useful for simple web-based rider tracking pages.
+ */
+router.post("/update-location-by-phone", async (req, res) => {
+  try {
+    const { phone, lat, lng } = req.body;
+    if (!phone || lat == null || lng == null) {
+      return res.status(400).json({ error: "phone, lat, lng are required" });
+    }
+
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.phone, String(phone)))
+      .limit(1);
+
+    if (!user) return res.status(404).json({ error: "No user found with this phone number" });
+
+    const [rider] = await db
+      .select()
+      .from(ridersTable)
+      .where(eq(ridersTable.userId, user.id))
+      .limit(1);
+
+    if (!rider) return res.status(404).json({ error: "No rider account linked to this phone number" });
+
+    await db
+      .update(ridersTable)
+      .set({ currentLatitude: String(lat), currentLongitude: String(lng) })
+      .where(eq(ridersTable.id, rider.id));
+
+    const [activeOrder] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(
+        and(
+          eq(ordersTable.riderId, rider.id),
+          inArray(ordersTable.status, ["rider_assigned", "picked_up", "on_the_way", "near_customer"] as any[])
+        )
+      )
+      .limit(1);
+
+    if (activeOrder) {
+      emitRiderLocation(activeOrder.id, { lat, lng, riderId: rider.id });
+    }
+
+    res.json({ success: true, riderId: rider.id, riderName: user.name, orderId: activeOrder?.id ?? null });
+  } catch (err) {
+    req.log?.error(err);
+    res.status(500).json({ error: "Failed to update location" });
+  }
+});
+
 export default router;

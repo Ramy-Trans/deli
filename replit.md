@@ -4,6 +4,21 @@
 
 A semi-production-ready premium restaurant ordering mobile app (Expo/React Native) with Express.js/PostgreSQL backend.
 
+### Active Branch Admins
+| Branch | Email | Password |
+|--------|-------|----------|
+| Fifth Settlement (id=3) | fifthsettlement@seagull.com | FifthSettlement@2025! |
+| Sheikh Zayed (id=35) | sheikhzayed@seagull.com | SheikhZayed@2025! |
+| Madinaty (id=38) | madinaty@seagull.com | Madinaty@2025! |
+| Super Admin | admin@seagull.com | SeaGull@Admin2025! |
+
+### Food Images
+- 12 TOV images served from `/images/TOV-01.png` through `/images/TOV-12.png` via API server static files
+- Products with real images: Sea Gel Soup (35), White Shrimp Tajine (62), Mix Seafood Tajine (67), Lobster (72), Jumbo Shrimp (111), Shrimp Rice (115), Sea Gel Rice (116), Seafood Pasta (117), Sea Gel Pasta (118), + all Meals category products
+
+### Rider Location by Phone
+- `POST /api/rider/update-location-by-phone` accepts `{ phone, lat, lng }` — looks up rider by phone, updates coordinates, emits WebSocket event
+
 ### Completed Features
 - Full menu with category browsing, search, best sellers, featured items
 - Favorites system (heart toggle on product cards, persisted via AsyncStorage)
