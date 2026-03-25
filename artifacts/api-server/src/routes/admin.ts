@@ -12,6 +12,7 @@ import {
 } from "@workspace/db/schema";
 import { eq, desc, count, sum, gte, and, inArray } from "drizzle-orm";
 import crypto from "crypto";
+import { emitOrderStatusUpdate } from "../websocket.js";
 
 const router = Router();
 
@@ -177,6 +178,8 @@ router.patch("/orders/:id/status", requireAdmin, async (req, res) => {
       status: status as any,
       note: "Updated by admin",
     });
+
+    emitOrderStatusUpdate(orderId, status);
 
     res.json({ success: true });
   } catch (err) {
